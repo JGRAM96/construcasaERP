@@ -1,0 +1,14 @@
+# Proxy interno: el túnel de Cloudflare entra aquí (http://proxy:80).
+# /backend/*  → API (se quita el prefijo)
+# todo lo demás → web (Next.js)
+:80 {
+	request_body {
+		max_size 25MB
+	}
+	handle_path /backend/* {
+		reverse_proxy api:3001
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,55 @@
+# Construcasa ERP — todo en una PC virtual.
+# Uso: cd deploy && docker compose up -d --build
+name: construcasa
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      PORT: "3001"
+      INTERNAL_MODE: "true"
+      FRONTEND_URL: ${PUBLIC_URL}
+      CORS_ORIGINS: ${PUBLIC_URL}
+    restart: unless-stopped
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_URL}
+    environment:
+      INTERNAL_API_URL: http://api:3001
+    depends_on:
+      - api
+    restart: unless-stopped
+    mem_limit: 768m
+
+  proxy:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - proxy
+    restart: unless-stopped

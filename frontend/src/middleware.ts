@@ -38,8 +38,17 @@ function isPublicPath(pathname: string): boolean {
 }
 
 /** Rutas comerciales que no existen en la versión interna. */
-function isInternalBlockedPath(pathname: string): boolean {
-  if (pathname === "/" || pathname === "/register") return true;
+function isInternalBlockedPath(pathname: string, nextParam: string | null): boolean {
+  if (pathname === "/") return true;
+  /** Registro solo para quien llega desde una invitación. */
+  if (pathname === "/register") {
+    const n = nextParam ?? "";
+    return !(
+      n.startsWith("/accept-invite") ||
+      n.startsWith("/invitations") ||
+      n.startsWith("/onboarding/step-1")
+    );
+  }
   if (pathname === "/demo-access" || pathname === "/demo" || pathname.startsWith("/demo/")) return true;
   if (pathname.startsWith("/billing")) return true;
   if (pathname.startsWith("/config/billing")) return true;
@@ -189,7 +198,7 @@ export async function middleware(request: NextRequest) {
   devLog("[middleware] API_URL:", API_URL);
 
   /** Construcasa ERP: sin landing, registro, demo ni facturación. */
-  if (INTERNAL_MODE && isInternalBlockedPath(pathname)) {
+  if (INTERNAL_MODE && isInternalBlockedPath(pathname, request.nextUrl.searchParams.get("next"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

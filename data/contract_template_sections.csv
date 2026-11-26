@@ -1,0 +1,12 @@
+section_code,section_title,order
+DECLARACIONES,DECLARACIONES,1
+OBRA,Datos de la obra,2
+OBJETO,Objeto del contrato,3
+CLIENTE,Datos del cliente,4
+PAGO,Precio y pagos,5
+PLAZO,Plazos,6
+OBLIGACIONES,Obligaciones de las partes,7
+TAD,Trabajos adicionales,8
+RES,Riesgos y responsabilidad,9
+GAR,Garantías,10
+FIR,Firmas,11

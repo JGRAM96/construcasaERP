@@ -1,0 +1,29 @@
+---
+description: Validar cambios con deploy en Render — dueño no-programador, producto en producción
+alwaysApply: true
+---
+
+# Verificación en Render tras cada cambio material
+
+El dueño del proyecto **no es desarrollador**: es arquitecto con maestría en valuación y opera este software para **su empresa y para comercializarlo**. Por tanto, **no basta con que compile localmente** ni con revisar solo código.
+
+## Obligación para el agente
+
+Después de implementar un cambio que **afecte comportamiento en producción** (backend, frontend, variables de entorno, migraciones, rutas), el agente debe:
+
+1. **Orientar el flujo hacia deploy en Render**: merge/push a la rama que dispara el deploy (según el setup del repo), y recordar que la verificación final es **el servicio desplegado**.
+2. **Decir explícitamente en la respuesta final** qué servicios de Render deberían redeployarse (API, web, worker, etc.) si es deducible del código tocado.
+3. Si el agente **no puede** ejecutar deploy ni ver el Dashboard, debe indicar al usuario **los pasos concretos** (p. ej. push → esperar build → abrir URL de staging/producción → qué pantalla probar).
+
+## Qué cuenta como “cambio” que merece deploy
+
+- Cualquier cambio en `backend/` que altere API o lógica de negocio.
+- Cualquier cambio en `frontend/` que altere UI o llamadas al backend usadas en la app (no solo copy de landing si el usuario pidió validación global).
+- Cambios de dependencias, build, `render.yaml`, o scripts de despliegue.
+
+## Excepciones razonables
+
+- Solo documentación o reglas `.cursor` sin impacto en runtime.
+- Refactors con tests automatizados que el usuario ejecutó en CI y pidió explícitamente omitir deploy **solo para ese PR** (dejar constancia).
+
+El objetivo es que **cada entrega que importe al negocio** quede validada en el entorno que usa el cliente real o la demo comercial: **Render**.

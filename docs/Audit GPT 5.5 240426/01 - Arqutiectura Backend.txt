@@ -1,0 +1,211 @@
+reé un Canvas en `C:\Users\aok\.cursor\projects\c-Repo-Git-tuvia\canvases\backend-architecture-audit.canvas.tsx` con el mapa visual y la matriz de hallazgos. Es un panel que puedes abrir junto al chat; lo usé porque esta auditoría funciona mejor como artefacto navegable que como bloque largo de texto.
+
+## Diagrama Mental
+`Express createApp` monta rutas por dominio, pero no hay pipeline privado central. Cada router repite:
+
+`authenticateUser -> attachOrganizationId -> ensureOrganizationPlan -> ensureActiveSubscription -> requirePermission -> controller`
+
+El tenant activo vive en `req.organizationId` y en `AsyncLocalStorage`; Prisma inyecta `organizationId` solo en modelos directos. Los modelos tenant por relación quedan protegidos manualmente en services/controllers.
+
+## Problemas Críticos
+- `P0`: `Contract.contractId` es único global en `schema.prisma`, pero `generateSequentialContractId()` calcula secuencias por organización. Dos tenants pueden chocar con `CO-2026-0001`; también hay carrera concurrente dentro del mismo tenant.
+- `P0/P1`: `requirePermission()` queda apagado si `RBAC_ENFORCE !== "true"`. Si ese env falta en producción, las rutas parecen protegidas pero RBAC no aplica.
+- `P1`: Prisma multi-tenant es parcial. `Payroll`, `PayrollItem`, `MaterialOrder`, `Subcontract`, `WorkerProject`, `WorkerDocument`, `order_invoices`, etc. no están bajo el middleware tenant y dependen de joins manuales.
+- `P1`: los middlewares están copiados ruta por ruta. Ya hay endpoints de `projects` sin `requirePermission('projects','canView')`, mientras otros sí tienen permisos.
+- `P1`: `contract.controller.ts` concentra validación, dominio, Prisma, PDF, Storage, idempotencia e historial. La separación controller/service no está sosteniendo la complejidad.
+- `P2`: la cola de nómina/PDF usa `Map` y memoria local (`payrollReceipt.service.ts`, `inMemoryJobQueue.ts`), lo que impide escalar horizontalmente sin perder jobs o duplicarlos.
+
+## Riesgos al Escalar
+El mayor riesgo no es performance inicial, sino pérdida de invariantes: cada nuevo módulo puede olvidar un guard, una validación tenant o un join por organización. Con más instancias, los PDFs/receipts dejan de ser confiables porque el estado de jobs no es compartido. Con más dominios, los imports cruzados (`contracts -> construction`, `construction -> suppliers`, `payroll -> pdf`) harán difícil cambiar una regla sin efectos laterales.
+
+## Recomendaciones Concretas
+1. Crear una factory de rutas privadas: `privateRoute({ permission, plan, subscription })`, para eliminar cadenas manuales de middleware.
+2. Migrar `Contract.contractId` a `@@unique([organizationId, contractId])` y generar secuencias con contador transaccional por `organizationId + year`.
+3. Hacer `requirePermission()` fail-closed en producción si `RBAC_ENFORCE` no está explícitamente activo.
+4. Prohibir `prisma` directo en controllers y modules de dominio; exponer repositorios tenant-aware que reciban `TenantContext`.
+5. Cubrir modelos indirectos con repositorios específicos: `PayrollRepository`, `MaterialOrderRepository`, `SubcontractRepository`, `WorkerDocumentRepository`.
+6. Mover la cola de PDFs a estado persistido: tabla `job_queue` o Redis/BullMQ; el polling debe leer estado compartido.
+7. Partir `contract.controller.ts` en casos de uso: `GenerateContractUseCase`, `RegenerateContractUseCase`, `BulkLaborContractsUseCase`, `ContractDownloadQuery`.
+
+
+
+No modifiqué código del backend; solo añadí el Canvas de auditoría.
+
+# Auditoría: `backend/src/modules`
+
+Enfoque en límites entre módulos, naming, controller vs service, dependencias y duplicación. Rutas de referencia en formato absoluto Windows como pediste.
+
+---
+
+## P1 — Fractura del dominio “payroll”
+
+**Qué pasa:** La nómina de obra vive en `construction/payroll`, pero recibos/PDF/colas están en un módulo raíz `payroll/`. El controller HTTP de obra importa servicios del otro árbol.
+
+**Referencia:**
+
+```17:24:C:\Repo Git\tuvia\backend\src\modules\construction\payroll\payroll.controller.ts
+import {
+  generatePayrollReceipt,
+  generatePayrollReceiptsPdf,
+  generatePayrollReceiptsForItems,
+  getPayrollCombinedPdfJobPollResult,
+  isPayrollCombinedPdfQueued,
+  listPayrollReceiptsHistory,
+} from '../../payroll/services/payrollReceipt.service';
+```
+
+**Por qué importa:** Dos “módulos payroll” rompen el mapa mental (¿dónde va un cambio nuevo?), facilitan imports cruzados y, si crece el código, acercan el riesgo de ciclos. No es un bug demostrado hoy, pero es un límite arquitectónico débil.
+
+---
+
+## P1 — `verifyProjectAccess` copiado siete veces
+
+**Qué pasa:** La misma función (misma firma y misma consulta `project.findFirst`) está reexportada en cada servicio de construcción por separado.
+
+**Archivos y líneas aproximadas:**
+
+| Archivo | Línea ~ |
+|---------|---------|
+| `C:\Repo Git\tuvia\backend\src\modules\construction\payroll\payroll.service.ts` | 30 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\attendance\attendance.service.ts` | 29 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\estimations\estimations.service.ts` | 26 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\reports\reports.service.ts` | 30 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\material-orders\orders.service.ts` | 203 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\workers\workers.service.ts` | 74 |
+| `C:\Repo Git\tuvia\backend\src\modules\construction\subcontracts\subcontracts.service.ts` | 14 |
+
+**Por qué importa:** Cualquier ajuste de autorización (índices, soft-delete, multi-tenant extra) hay que repetirlo siete veces; es un foco real de inconsistencia y regresiones.
+
+---
+
+## P1 — Organización: dos carpetas (`organization` vs `organizations`) y rutas duplicadas
+
+**Qué pasa:** Conviven `modules/organization/` (invitaciones, usuarios) y `modules/organizations/` (lista, export, delete, onboarding). En `createApp` montas `/organizations` y `/organization` a la vez; los comentarios en rutas admiten alias intencional (export/delete).
+
+**Referencias:**
+
+```28:31:C:\Repo Git\tuvia\backend\src\createApp.ts
+import { organizationRoutes } from "./modules/organizations/routes/organizations.routes";
+import { organizationByIdRoutes } from "./modules/organizations/routes/organizationById.routes";
+import { organizationUsersRouter } from "./modules/organization/users/organization.users.routes";
+import { invitationsRouter } from "./modules/organization/invitations/invitations.routes";
+```
+
+```1:3:C:\Repo Git\tuvia\backend\src\modules\organizations\routes\organizationById.routes.ts
+/**
+ * Rutas bajo /organization/:id (singular) — alias de /organizations/:id
+ */
+```
+
+**Por qué importa:** Naming plural/singular en **carpetas** no sigue un solo eje; quien busca “todo lo de organización” debe mirar dos árboles. Los alias de ruta aumentan la superficie de tests y de documentación a mantener.
+
+---
+
+## P2 — Materiales vs pedidos: módulo y permisos incoherentes
+
+**Qué pasa:** `materialsOverview.service.ts` solo lee `materialOrder` / compras (dominio de pedidos), pero vive bajo `modules/materials/`. En rutas, `/materials/overview` usa permiso `orders`, mientras `/materials/search` usa `materials`.
+
+**Referencias:**
+
+```59:64:C:\Repo Git\tuvia\backend\src\modules\materials\materialsOverview.service.ts
+export async function listMaterialOrderLinesOverview(
+  organizationId: string
+): Promise<MaterialsOverviewResult> {
+  const orders = await prisma.materialOrder.findMany({
+    where: { project: { organizationId } },
+```
+
+```21:38:C:\Repo Git\tuvia\backend\src\modules\materials\materials.routes.ts
+router.get(
+  '/overview',
+  ...
+  requirePermission('orders', 'canView'),
+  materialsOverviewHandler
+);
+...
+router.get(
+  '/search',
+  ...
+  requirePermission('materials', 'canView'),
+```
+
+**Por qué importa:** El nombre del módulo y del recurso RBAC no alinean con el agregado real (pedidos); confunde políticas y refactors (¿“materials” incluye órdenes o no?).
+
+---
+
+## P2 — `modules/projects/` huérfano y acoplado a construcción
+
+**Qué pasa:** Solo existe `exportSummary.controller.ts`, importado desde `construction/projects/projects.routes.ts`, y ese controller importa servicios de `construction` (proyectos, nómina, trabajadores).
+
+**Referencias:**
+
+```27:27:C:\Repo Git\tuvia\backend\src\modules\construction\projects\projects.routes.ts
+import { exportProjectSummary } from '../../projects/exportSummary.controller';
+```
+
+```9:15:C:\Repo Git\tuvia\backend\src\modules\projects\exportSummary.controller.ts
+import {
+  getProjectById,
+  getProjectCostSummary,
+  getProjectFinancialMovements,
+} from '../construction/projects/projects.service';
+import { listPayrollsForProject } from '../construction/payroll/payroll.service';
+import { listWorkersForProject } from '../construction/workers/workers.service';
+```
+
+**Por qué importa:** El paquete `projects` sugiere un dominio propio; en realidad es un agregado de exportación de obra. Rompe la expectativa de boundaries por carpeta.
+
+---
+
+## P2 — Separación controller / service irregular
+
+**Patrón:** Varios controllers hacen I/O de datos o reglas que suelen vivir en servicios.
+
+- **Payroll + Prisma en controller** (chequeo RBAC inline ~líneas 64–71):  
+  `C:\Repo Git\tuvia\backend\src\modules\construction\payroll\payroll.controller.ts`
+- **Organizations:** mezcla de `organizations.service` + `prisma` directo en el mismo controller (p. ej. `assertMember`, `completeOnboardingHandler` con `prisma.organization.update` ~356):  
+  `C:\Repo Git\tuvia\backend\src\modules\organizations\controllers\organizations.controller.ts`
+- **Contratos / billing / invitations / legal:** uso extensivo de `prisma` en `*.controller.ts` (grep en módulos).
+- **Estimaciones:** subida a Supabase Storage en el controller (~105–137), no en el servicio:  
+  `C:\Repo Git\tuvia\backend\src\modules\construction\estimations\estimations.controller.ts`
+
+**Por qué importa:** Dificulta probar reglas sin HTTP, duplica estilo entre módulos y mezcla capas (transporte vs dominio vs infra).
+
+---
+
+## P2 — Duplicación de regla de negocio (7º día / días pagados)
+
+**Qué pasa:** `getPaidDays` aparece en `payroll.service` (comentario de regla ~41–46 en el mismo archivo) y otra vez en `attendancePayrollSync.service.ts` (~26–28).
+
+**Por qué importa:** Dos sitios para la misma regla fiscal/laboral; riesgo de divergencia en un solo refactor.
+
+---
+
+## P2 — Estructura de carpetas inconsistente entre módulos
+
+**Qué pasa:** Algunos módulos usan `controllers/` + `routes/` + `services/` (`organizations`, `contracts`, `legal`, `user`, `quick-contract`). Otros colocan `*.controller.ts` al mismo nivel que `*.routes.ts` dentro de subcarpetas (`construction/*`, `materials`, `suppliers`, etc.).
+
+**Por qué importa:** No es incorrecto por sí solo, pero dificulta navegación y convenciones para PRs nuevos (“¿dónde va el controller?” depende del subárbol).
+
+---
+
+## P2 — Dependencias hacia `modules` desde fuera del árbol `modules`
+
+**Qué pasa:** Capas como `mappers/` y `services/export/` importan tipos o servicios de módulos (acoplamiento inverso típico en monolitos).
+
+**Ejemplos:**
+
+- `C:\Repo Git\tuvia\backend\src\mappers\subcontract.mapper.ts` → `construction/subcontracts/subcontracts.service`
+- `C:\Repo Git\tuvia\backend\src\services\export\exportPdf.service.ts` → `organizations/services/organizationExportDelete.service`
+
+**Por qué importa:** Los “módulos” no son islas cerradas; cualquier regla de “solo dependencias hacia dentro” no se cumple.
+
+---
+
+## P0
+
+No se identificó un fallo de seguridad o corrupción de datos **demostrable solo con esta lectura** (p. ej. bypass de permisos) sin trazar más el runtime de `organizationContext` y los handlers. Los ítems anteriores son deudas estructurales y de mantenimiento con impacto alto (P1) o claridad/boundaries (P2).
+
+---
+
+Si quieres, en un siguiente paso (fuera de Ask mode) se puede proponer un mapa objetivo de carpetas (un solo eje `organization*`, payroll unificado o con `construction/payroll` + `payroll` solo como infra de PDF) y un `shared/construction/projectAccess.ts` para sustituir las siete copias de `verifyProjectAccess`.

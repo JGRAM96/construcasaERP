@@ -1,0 +1,70 @@
+Creé también el Canvas `payroll-critical-audit.canvas.tsx` con la matriz de riesgos.
+
+## Nivel Real del Sistema
+La nómina está en nivel **medio-bajo para sistema crítico**. No está rota, pero sus garantías fuertes viven en servicios TypeScript, no en la base de datos ni en un flujo transaccional completo. El mayor riesgo no es cálculo simple incorrecto, sino **divergencia silenciosa entre asistencia, payroll, ledger y recibos**.
+
+## 1. Riesgos de Inconsistencia
+
+- **Alta: asistencia y payroll no son una unidad atómica.**  
+  `saveAttendance()` guarda asistencia en una transacción, luego fuera de esa transacción llama `syncPayrollItemsFromAttendanceData()`. Si la sincronización falla, la asistencia queda actualizada pero la nómina no. Esto puede pasar por salario faltante, item faltante, ledger duplicado o error de DB.  
+  Archivos: `backend/src/modules/construction/attendance/attendance.service.ts`, `backend/src/modules/construction/payroll/attendancePayrollSync.service.ts`.
+
+- **Alta: los recibos pueden usar salario actual, no snapshot de nómina.**  
+  `PayrollItem` guarda `weeklySalarySnapshot` y `dailyRateSnapshot`, pero `buildReceiptVars()` calcula recibo desde `worker.weeklySalary`. Si el salario cambia después de generar la nómina, el PDF puede mostrar percepciones/base distintas al monto guardado.  
+  Archivo: `backend/src/modules/payroll/services/payrollReceipt.service.ts`.
+
+- **Media/Alta: `replacePayroll()` borra antes de regenerar.**  
+  El flujo elimina `FinancialMovement` y `Payroll`, cierra esa transacción, y después llama `generatePayroll()`. Si la regeneración falla, la nómina anterior ya desapareció.  
+  Archivo: `backend/src/modules/construction/payroll/payroll.service.ts`.
+
+- **Media: no hay `@@unique([payrollId, workerId])`.**  
+  `PayrollItem` no impide dos renglones para el mismo trabajador en la misma nómina. El código usa `firstItemByWorker`, así que duplicados se vuelven ambiguos y pueden inflar totales o generar recibos duplicados.  
+  Archivo: `backend/prisma/schema.prisma`.
+
+- **Media: ledger payroll depende de validación por código.**  
+  `assertPayrollLedgerMatchesInTx()` detecta duplicados, pero `FinancialMovement` no tiene constraint que impida dos movimientos `payroll` para el mismo `referenceId`. En concurrencia o escrituras manuales, la inconsistencia aparece tarde.  
+  Archivos: `backend/src/modules/construction/payroll/payrollLedgerSync.ts`, `backend/prisma/schema.prisma`.
+
+## 2. Casos Edge Donde Falla
+
+- Cambias asistencia de una semana con nómina draft; se guarda asistencia, falla sync payroll, y UI muestra asistencia nueva con payroll viejo.
+
+- Cambias salario del trabajador después de generar nómina; el detalle de nómina puede seguir el snapshot, pero el recibo PDF se recalcula con salario actual.
+
+- Dos usuarios generan la misma nómina al mismo tiempo; ambos pasan el `findUnique`, uno crea, el otro puede caer por unique violation y terminar como 500 no controlado.
+
+- Se cierra payroll mientras otro request edita items o sincroniza asistencia; no hay lock explícito por nómina/proyecto-semana.
+
+- Se generan recibos mientras se editan items; el PDF y las filas `PayrollReceipt` pueden representar una versión intermedia no identificable.
+
+- Reinicia el proceso mientras hay PDF async; `combinedPdfJobs` y `activePayrollJobs` se pierden porque son `Map`/`Set` en memoria.
+
+## 3. Problemas de Diseño
+
+- **Sincronización implícita, no modelo de dominio.** Attendance no referencia payroll ni payroll referencia el lote de asistencia usado. La relación existe por `(projectId, weekStart)` y convenciones.
+
+- **Fuente de verdad dividida.** Para montos, `PayrollItem.amount` es verdad; para recibos, se recalculan partes desde `Worker`. Eso rompe trazabilidad legal.
+
+- **Cola no confiable para sistema crítico.** La cola in-memory sirve para UX, no para recibos laborales. No sobrevive restart, deploy, múltiples instancias ni reintentos controlados.
+
+- **Invariantes críticas no están en DB.** Faltan constraints para unicidad de item por trabajador, movimiento financiero por payroll y estado/versionado de recibos.
+
+## 4. Recomendaciones Concretas
+
+1. Hacer atómico el flujo `Attendance → PayrollItem → Payroll.totalAmount → FinancialMovement`, o usar outbox persistente con estado visible `payrollSyncStatus`. No dejar asistencia guardada con payroll viejo sin marcarlo.
+
+2. Cambiar recibos a snapshot legal: persistir `gross`, `deductions`, `net`, `weeklySalarySnapshot`, `dailyRateSnapshot`, `rfc/curp/nss`, `payrollVersion` antes de generar PDF. El PDF debe leer ese snapshot, no `Worker`.
+
+3. Agregar constraints:
+   - `@@unique([payrollId, workerId])` en `PayrollItem`.
+   - unicidad para `FinancialMovement(type='payroll', referenceId, organizationId)` mediante índice parcial SQL o tabla especializada `PayrollLedgerEntry`.
+
+4. Rehacer `replacePayroll()` como operación segura: generar nuevo payroll/items/ledger en una transacción o staging, y solo eliminar/sustituir el anterior al final.
+
+5. Reemplazar `inMemoryJobQueue`, `combinedPdfJobs` y `activePayrollJobs` por tabla `PayrollPdfJob` o Redis/BullMQ. El polling debe leer estado persistido.
+
+6. Agregar lock por `(projectId, weekStart)` o `payrollId` en `generate`, `updateItems`, `syncFromAttendance`, `close` y `replace`. En Postgres: advisory lock o `SELECT ... FOR UPDATE`.
+
+7. Bloquear recibos sobre payroll draft o marcarlos claramente como preliminares. Para recibo legal, exigir `status='closed'`.
+
+La prioridad inmediata sería: **usar snapshots en recibos**, **hacer atómica la sincronización asistencia-payroll**, y **mover la cola PDF a persistencia**.

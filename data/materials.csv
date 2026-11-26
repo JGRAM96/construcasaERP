@@ -1,0 +1,154 @@
+﻿clave,nombre,unidad,categoria
+MAT-CEM-001,Cemento gris 25kg,bulto,Cementantes
+MAT-CAL-001,Cal hidratada 25kg,bulto,Cementantes
+MAT-EST-001,Estuco 20kg,bulto,Acabados
+MAT-ARE-007,Arena viaje 7 m³,viaje,Agregados
+MAT-ARE-014,Arena viaje 14 m³,viaje,Agregados
+MAT-GRA-007,Grava viaje 7 m³,viaje,Agregados
+MAT-GRA-014,Grava viaje 14 m³,viaje,Agregados
+MAT-TEP-007,Tepetate viaje 7 m³,viaje,Agregados
+MAT-TEP-014,Tepetate viaje 14 m³,viaje,Agregados
+MAT-ESC-007,Escombro retiro viaje 7 m³,viaje,Acarreos
+MAT-ESC-014,Escombro retiro viaje 14 m³,viaje,Acarreos
+MAT-VAR-038,"Varilla 3/8"" 12m",pieza,Acero
+MAT-VAR-012,"Varilla 1/2"" 12m",pieza,Acero
+MAT-VAR-058,"Varilla 5/8"" 12m",pieza,Acero
+MAT-VAR-034,"Varilla 3/4"" 12m",pieza,Acero
+MAT-VAR-001,"Varilla 1"" 12m",pieza,Acero
+MAT-ALA-REC,Alambre recocido,kg,Acero
+MAT-ALA-ARM,"Alambrón 1/4""",kg,Acero
+MAT-TAB-001,Tabique rojo recocido 7x14x28,pieza,Mampostería
+MAT-TBC-001,Tabicón de concreto,pieza,Mampostería
+MAT-BLO-001,Block hueco 15x20x40,pieza,Mampostería
+MAT-BLO-002,Block hueco 12x20x40,pieza,Mampostería
+MAT-AGU-PIP,Agua en pipa,pipa,Servicios
+MAT-GAS-001,Gasolina,litro,Combustibles
+MAT-DIE-001,Diésel,litro,Combustibles
+MAT-ADI-001,Aditivo para concreto,litro,Aditivos
+MAT-YES-001,Yeso,bulto,Acabados
+MAT-MOR-001,Mortero premezclado,bulto,Cementantes
+HER-PTR-101,"PTR 1"" x 1"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-PTR-151,"PTR 1 1/2"" x 1 1/2"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-PTR-202,"PTR 2"" x 2"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-PTR-203,"PTR 2"" x 2"" calibre 12 (6 m)",pieza,Perfiles acero
+HER-PTR-2030,"PTR 2"" x 3"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-PTR-2040,"PTR 2"" x 4"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-PTR-3030,"PTR 3"" x 3"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-MON-4060,"Montén 4"" x 6"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-MON-3050,"Montén 3"" x 5"" calibre 14 (6 m)",pieza,Perfiles acero
+HER-ANG-114,"Ángulo 1"" x 1/8"" (6 m)",pieza,Perfiles acero
+HER-ANG-214,"Ángulo 2"" x 1/4"" (6 m)",pieza,Perfiles acero
+HER-ANG-316,"Ángulo 3"" x 3/16"" (6 m)",pieza,Perfiles acero
+HER-SOL-114,"Solera 1"" x 1/4"" (6 m)",pieza,Perfiles acero
+HER-SOL-214,"Solera 2"" x 1/4"" (6 m)",pieza,Perfiles acero
+HER-SOL-316,"Solera 3"" x 3/16"" (6 m)",pieza,Perfiles acero
+HER-SOL-318,"Solera 3"" x 1/8"" (6 m)",pieza,Perfiles acero
+HER-CAN-4,"Canal estructural 4"" (6 m)",pieza,Perfiles acero
+HER-CAN-6,"Canal estructural 6"" (6 m)",pieza,Perfiles acero
+HER-PER-C100,Perfil C 100 mm (6 m),pieza,Perfiles acero
+HER-PER-C150,Perfil C 150 mm (6 m),pieza,Perfiles acero
+HID-PVC-2,"Tubo PVC sanitario 2"" (6 m)",pieza,Hidrosanitario
+HID-PVC-3,"Tubo PVC sanitario 3"" (6 m)",pieza,Hidrosanitario
+HID-PVC-4,"Tubo PVC sanitario 4"" (6 m)",pieza,Hidrosanitario
+HID-COD-2,"Codo PVC sanitario 2""",pieza,Hidrosanitario
+HID-COD-3,"Codo PVC sanitario 3""",pieza,Hidrosanitario
+HID-COD-4,"Codo PVC sanitario 4""",pieza,Hidrosanitario
+HID-YEE-3,"Yee PVC sanitario 3""",pieza,Hidrosanitario
+HID-YEE-4,"Yee PVC sanitario 4""",pieza,Hidrosanitario
+HID-TEE-2,"Tee PVC sanitario 2""",pieza,Hidrosanitario
+HID-RED-43,"Reducción PVC sanitario 4"" x 3""",pieza,Hidrosanitario
+HID-PEG-001,Pegamento PVC,pieza,Hidrosanitario
+HID-LIM-001,Limpiador PVC,pieza,Hidrosanitario
+HID-HID-12,"Tubo PVC hidráulico 1/2"" (6 m)",pieza,Hidráulico
+HID-HID-34,"Tubo PVC hidráulico 3/4"" (6 m)",pieza,Hidráulico
+HID-HID-1,"Tubo PVC hidráulico 1"" (6 m)",pieza,Hidráulico
+HID-CODH-12,"Codo PVC hidráulico 1/2""",pieza,Hidráulico
+HID-CODH-34,"Codo PVC hidráulico 3/4""",pieza,Hidráulico
+HID-TEEH-12,"Tee PVC hidráulico 1/2""",pieza,Hidráulico
+HID-TEEH-34,"Tee PVC hidráulico 3/4""",pieza,Hidráulico
+HID-COP-12,"Copla PVC hidráulico 1/2""",pieza,Hidráulico
+HID-COP-34,"Copla PVC hidráulico 3/4""",pieza,Hidráulico
+HID-VAL-12,"Válvula de esfera 1/2""",pieza,Hidráulico
+HID-VAL-34,"Válvula de esfera 3/4""",pieza,Hidráulico
+HID-VAL-1,"Válvula de esfera 1""",pieza,Hidráulico
+HID-FLX-12,"Manguera flexible 1/2""",pieza,Hidráulico
+HID-CPVC-12,"Tubo CPVC 1/2"" (6 m)",pieza,Hidráulico
+HID-CPVC-34,"Tubo CPVC 3/4"" (6 m)",pieza,Hidráulico
+HID-CODC-12,"Codo CPVC 1/2""",pieza,Hidráulico
+HID-CODC-34,"Codo CPVC 3/4""",pieza,Hidráulico
+ELE-CON-14,Cable THW-LS calibre 14,metro,Eléctrico
+ELE-CON-12,Cable THW-LS calibre 12,metro,Eléctrico
+ELE-CON-10,Cable THW-LS calibre 10,metro,Eléctrico
+ELE-CON-8,Cable THW-LS calibre 8,metro,Eléctrico
+ELE-CON-6,Cable THW-LS calibre 6,metro,Eléctrico
+ELE-TUB-12,"Tubo conduit PVC 1/2"" (3 m)",pieza,Canalización
+ELE-TUB-34,"Tubo conduit PVC 3/4"" (3 m)",pieza,Canalización
+ELE-TUB-1,"Tubo conduit PVC 1"" (3 m)",pieza,Canalización
+ELE-TUB-114,"Tubo conduit PVC 1 1/4""",pieza,Canalización
+ELE-COD-12,"Curva conduit PVC 1/2""",pieza,Canalización
+ELE-COD-34,"Curva conduit PVC 3/4""",pieza,Canalización
+ELE-COD-1,"Curva conduit PVC 1""",pieza,Canalización
+ELE-CHL-12,Chalupa galvanizada,pieza,Cajas eléctricas
+ELE-CAJ-REG,Caja de registro 4x4,pieza,Cajas eléctricas
+ELE-CAJ-REG8,Caja registro 8x8,pieza,Cajas eléctricas
+ELE-TAP-REG,Tapa para caja de registro,pieza,Cajas eléctricas
+ELE-CONTACTO,Contacto dúplex,pieza,Dispositivos
+ELE-APAG-1,Apagador sencillo,pieza,Dispositivos
+ELE-APAG-3,Apagador de escalera,pieza,Dispositivos
+ELE-PLACA-1,Placa 1 módulo,pieza,Dispositivos
+ELE-PLACA-2,Placa 2 módulos,pieza,Dispositivos
+ELE-CENT-CAR,Centro de carga,pieza,Tableros
+ELE-PAST-15,Pastilla termomagnética 15 A,pieza,Protección
+ELE-PAST-20,Pastilla termomagnética 20 A,pieza,Protección
+ELE-PAST-30,Pastilla termomagnética 30 A,pieza,Protección
+ELE-PAST-50,Pastilla termomagnética 50 A,pieza,Protección
+ELE-LUM-LED,Luminaria LED,pieza,Iluminación
+ELE-FOCO-LED,Foco LED,pieza,Iluminación
+ELE-CIN-AIS,Cinta aislante,pieza,Consumibles
+ELE-ABR-PVC,Abrazadera para tubo PVC,pieza,Fijación
+PIN-VIN-19,Pintura vinílica interior (cubeta 19 L),cubeta,Pintura
+PIN-VIN-4,Pintura vinílica interior (galón 4 L),pieza,Pintura
+PIN-EXT-19,Pintura vinílica exterior (cubeta 19 L),cubeta,Pintura
+PIN-EXT-4,Pintura vinílica exterior (galón 4 L),pieza,Pintura
+PIN-ESM-19,Esmalte alquidálico (cubeta 19 L),cubeta,Pintura
+PIN-ESM-4,Esmalte alquidálico (galón 4 L),pieza,Pintura
+PIN-ANT-4,Primario anticorrosivo,pieza,Pintura
+PIN-SELL-19,Sellador vinílico (cubeta 19 L),cubeta,Preparación superficie
+PIN-SELL-4,Sellador vinílico (galón 4 L),pieza,Preparación superficie
+PIN-THIN-19,Thinner estándar,cubeta,Solventes
+PIN-THIN-4,Thinner estándar,pieza,Solventes
+PIN-AGUA,Agua para dilución,litro,Solventes
+PIN-ROD-9,"Rodillo para pintar 9""",pieza,Herramientas pintura
+PIN-MAN-ROD,Mango para rodillo,pieza,Herramientas pintura
+PIN-BRO-2,"Brocha 2""",pieza,Herramientas pintura
+PIN-BRO-3,"Brocha 3""",pieza,Herramientas pintura
+PIN-BRO-4,"Brocha 4""",pieza,Herramientas pintura
+PIN-EXT-ROD,Extensión para rodillo,pieza,Herramientas pintura
+PIN-CHAROLA,Charola para pintura,pieza,Herramientas pintura
+PIN-LIJA-100,Lija grano 100,pieza,Preparación superficie
+PIN-LIJA-150,Lija grano 150,pieza,Preparación superficie
+PIN-LIJA-220,Lija grano 220,pieza,Preparación superficie
+PIN-CINTA,Cinta masking,pieza,Consumibles
+PIN-ESPATULA,Espátula metálica,pieza,Herramientas pintura
+CIM-TRI-18,Triplay para cimbra 18 mm,hoja,Cimbra
+CIM-TRI-15,Triplay para cimbra 15 mm,hoja,Cimbra
+CIM-MAD-24,Madera para cimbra 2x4 (3 m),pieza,Cimbra
+CIM-MAD-26,Madera para cimbra 2x6 (3 m),pieza,Cimbra
+CIM-POL-4,Polín de madera 4x4,pieza,Cimbra
+CIM-BAR-1,Barrote de madera,pieza,Cimbra
+CON-GUANTES,Guantes de trabajo,par,Seguridad
+CON-LENTES,Lentes de seguridad,pieza,Seguridad
+CON-CASCO,Casco de seguridad,pieza,Seguridad
+CON-CHALECO,Chaleco reflejante,pieza,Seguridad
+CON-CUBREBOCA,Cubreboca industrial,pieza,Seguridad
+CON-CINTA-DEM,Cinta de delimitación,rollo,Seguridad
+CON-SILICON,Silicón sellador,cartucho,Selladores
+CON-ESPUMA,Espuma expansiva poliuretano,pieza,Selladores
+CON-SELL-ACR,Sellador acrílico,cartucho,Selladores
+CON-CINTA-TEF,Cinta teflón,pieza,Fijación
+CON-CINCHO,Cinchos plásticos,paquete,Fijación
+CON-BOLSA,Bolsa para basura,pieza,Limpieza
+CON-COSTAL,Costal para escombro,pieza,Limpieza
+CON-TRAPO,Trapo ,kg,Limpieza
+CON-ESCOBA,Escoba,pieza,Limpieza
+CON-RECOGEDOR,Recogedor ,pieza,Limpieza

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recibo de Nómina</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 10mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 8.5pt;
+      line-height: 1.35;
+      color: #0f172a;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body.receipt-body-single {
+      padding: 0 4mm;
+      min-height: 100%;
+    }
+    .receipt-root {
+      max-width: 100%;
+    }
+    .rh-title {
+      text-align: center;
+      font-size: 10.5pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #0f172a;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .rh-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: 7.5pt;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .rh-obra {
+      font-size: 7.5pt;
+      color: #64748b;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .emp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 14px;
+      font-size: 8pt;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 2px;
+    }
+    .emp-grid .cell .label {
+      display: block;
+      font-size: 6.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-bottom: 1px;
+    }
+    .emp-grid .cell .val {
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .dual-table {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 6px 0 4px;
+    }
+    .dual-table h3 {
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #334155;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #94a3b8;
+    }
+    table.mini {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.5pt;
+      table-layout: fixed;
+    }
+    table.mini col.concepto { width: 58%; }
+    table.mini col.importe { width: 42%; }
+    table.mini th,
+    table.mini td {
+      padding: 4px 5px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    table.mini th {
+      text-align: left;
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #334155;
+    }
+    table.mini td.num,
+    table.mini th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    table.mini tfoot td {
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #0f172a;
+      border-bottom: none;
+      border-top: 2px solid #cbd5e1;
+    }
+    /* Comentarios + neto: 50/50, borde compartido, evitar corte en impresión Letter */
+    .net-summary {
+      display: flex;
+      width: 100%;
+      margin: 8px 0 6px;
+      border: 2px solid #0f172a;
+      background: #fff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .net-summary__col {
+      flex: 1 1 50%;
+      width: 50%;
+      max-width: 50%;
+      min-width: 0;
+      padding: 10px 12px;
+      box-sizing: border-box;
+    }
+    .net-summary__col--comments {
+      border-right: 1px solid #94a3b8;
+      text-align: left;
+    }
+    .net-summary__col--net {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .net-summary__heading {
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+    .net-summary__comments-body {
+      font-size: 7.5pt;
+      line-height: 1.45;
+      color: #334155;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      min-height: 2.6em;
+    }
+    .net-summary__comments-body strong {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .comments-empty {
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .net-summary__amount {
+      font-size: 15pt;
+      font-weight: 800;
+      margin-top: 2px;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .legal {
+      font-size: 6.75pt;
+      color: #475569;
+      line-height: 1.4;
+      text-align: justify;
+      margin: 6px 0 4px;
+      padding: 0 2px;
+    }
+    .signature {
+      margin-top: 8px;
+      text-align: center;
+    }
+    .signature-line {
+      border-top: 1px solid #0f172a;
+      width: 72%;
+      max-width: 240px;
+      margin: 20px auto 5px;
+    }
+    .signature-label {
+      font-size: 8pt;
+      font-weight: 600;
+      color: #334155;
+    }
+    .meta-foot {
+      font-size: 6.5pt;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body class="receipt-body-single">
+  <div class="receipt-root">
+    <header>
+      <div class="rh-title">Recibo de nómina semanal</div>
+      <div class="rh-sub">
+        <span><strong>Semana {{numero_semana}}</strong> · {{anio_semana}}</span>
+        <span><strong>Periodo:</strong> {{fecha_inicio_fmt}} – {{fecha_fin_fmt}}</span>
+      </div>
+      <p class="rh-obra"><strong>Obra:</strong> {{obra_nombre}}</p>
+    </header>
+
+    <section class="emp-grid" aria-label="Datos del trabajador">
+      <div class="cell"><span class="label">Nombre</span><span class="val">{{nombre}}</span></div>
+      <div class="cell"><span class="label">Puesto</span><span class="val">{{puesto}}</span></div>
+      <div class="cell"><span class="label">RFC</span><span class="val">{{rfc}}</span></div>
+      <div class="cell"><span class="label">CURP</span><span class="val">{{curp}}</span></div>
+      <div class="cell"><span class="label">NSS</span><span class="val">{{nss}}</span></div>
+      <div class="cell"><span class="label">Días trabajados</span><span class="val">{{dias_trabajados}}</span></div>
+      <div class="cell"><span class="label">Salario diario</span><span class="val">{{salario_diario_formatted}}</span></div>
+      <div class="cell"><span class="label">Folio</span><span class="val">{{folio_interno}}</span></div>
+    </section>
+
+    <section class="dual-table" aria-label="Percepciones y deducciones">
+      <div class="col-perc">
+        <h3>Percepciones</h3>
+        <table class="mini">
+          <colgroup>
+            <col class="concepto" />
+            <col class="importe" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th class="num">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{percepciones_html}}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total percepciones</td>
+              <td class="num">{{total_percepciones_formatted}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="col-ded">
+        <h3>Deducciones</h3>
+        <table class="mini">
+          <colgroup>
+            <col class="concepto" />
+            <col class="importe" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th class="num">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{deducciones_html}}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total deducciones</td>
+              <td class="num">{{total_deducciones_formatted}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="net-summary" aria-label="Comentarios y neto a pagar">
+      <div class="net-summary__col net-summary__col--comments">
+        <div class="net-summary__heading">Comentarios</div>
+        <div class="net-summary__comments-body">{{item_notes_html}}</div>
+      </div>
+      <div class="net-summary__col net-summary__col--net">
+        <div class="net-summary__heading">Neto a pagar</div>
+        <div class="net-summary__amount">{{total_neto_formatted}}</div>
+      </div>
+    </section>
+
+    <p class="legal">Recibí de conformidad el importe señalado por concepto de salario correspondiente al periodo indicado, incluyendo prestaciones y deducciones aplicables conforme a la ley.</p>
+
+    <div class="signature">
+      <div class="signature-line" role="presentation"></div>
+      <p class="signature-label">Firma del trabajador</p>
+    </div>
+
+    <p class="meta-foot">Generado el {{fecha_generado}} · Folio {{folio_interno}}</p>
+  </div>
+</body>
+</html>

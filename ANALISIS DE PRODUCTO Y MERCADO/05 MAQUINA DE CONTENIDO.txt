@@ -1,0 +1,360 @@
+Aquí el plan de contenido completo, listo para producir:
+
+---
+
+## Plan de Contenido: Tuvia — LinkedIn, TikTok y YouTube
+
+---
+
+### LINKEDIN — 10 IDEAS
+
+---
+
+**#1 — El contrato que no valía nada**
+
+**Hook:**
+> *"Un constructor en Monterrey terminó su obra. El cliente no quiso pagar el 30% final. El contrato que tenían firmado no servía de nada. Te cuento por qué — y qué cláusulas nunca deben faltar."*
+
+**Ángulo:** Historia real (anonimizada) de un conflicto por contrato mal redactado. Explicar las 3 cláusulas que convierten un contrato de obra en un documento que sí te protege: penalización por retraso en pagos, procedimiento de actas de avance, y mecanismo de resolución de disputas.
+
+**CTA:**
+> *"¿Tienes alguna de estas cláusulas en tus contratos actuales? Comenta y te digo qué tan protegido estás. Y si quieres la plantilla que uso, la mando por WhatsApp."*
+
+---
+
+**#2 — La obra que terminó en cero**
+
+**Hook:**
+> *"Presupuestaron $2.4M. Cobraron $2.4M. Al final de la obra: utilidad neta de $0. ¿Cómo es posible? Lo analicé línea por línea."*
+
+**Ángulo:** Desglose visual de cómo se pierden los márgenes en construcción: nómina no registrada que genera multas IMSS, materiales comprados de emergencia a precio de pánico, subcontratistas sin contrato que cobran de más al final, extras no facturados al cliente. Cada punto con número en pesos.
+
+**CTA:**
+> *"Si quieres saber si tu obra actual va en verde o en rojo, comenta 'diagnóstico' y te explico cómo calcularlo."*
+
+---
+
+**#3 — El IMSS no avisa**
+
+**Hook:**
+> *"Una inspección del IMSS no viene con aviso previo. Y si encuentran trabajadores en tu obra sin registro, la multa empieza en $5,000 MXN por persona. ¿Cuántos tienes sin registro?"*
+
+**Ángulo:** Explicar el proceso de una inspección IMSS en una obra: qué revisan, qué documentos piden, cuáles son las consecuencias de no tenerlos. Sin alarmismo innecesario — con información real y accionable sobre qué necesitas tener en orden antes de que lleguen.
+
+**CTA:**
+> *"Abajo dejo una lista de los 6 documentos que necesitas tener de cada trabajador para estar protegido. Guárdala."*
+
+*(Poner la lista en el propio post como carrusel o texto estructurado)*
+
+---
+
+**#4 — El residente que no tenía datos**
+
+**Hook:**
+> *"Le pregunté al residente de una obra en CDMX: ¿cuánto llevamos gastado esta semana? Me mostró su cuaderno. Tenía 3 páginas de números sin sumar."*
+
+**Ángulo:** El problema del control de información en campo. El residente es el centro nervioso de una obra pero raramente tiene herramientas para registrar y reportar. Qué información debería tener disponible un residente en tiempo real y por qué la mayoría no la tiene.
+
+**CTA:**
+> *"¿Eres residente o conoces uno? Cuéntame cómo llevas hoy el registro de costos en campo."*
+
+---
+
+**#5 — Precio alzado vs. Administración: el error que más cuesta**
+
+**Hook:**
+> *"Elegir el tipo de contrato equivocado para tu obra puede costarte entre el 10% y el 30% de tu utilidad. La mayoría de los constructores elige el tipo que les pidió el cliente, no el que les conviene."*
+
+**Ángulo:** Análisis comparativo de precio alzado vs. contrato por administración: en qué tipo de obra conviene cada uno, quién asume el riesgo de precio de materiales en cada esquema, cuándo el precio alzado destroza el margen y cuándo la administración te desprotege. Con ejemplos numéricos reales.
+
+**CTA:**
+> *"¿En qué tipo de obra estás trabajando ahorita? Cuéntame y te digo qué esquema te convenía."*
+
+---
+
+**#6 — Lo que aprendí visitando 20 constructoras en 3 meses**
+
+**Hook:**
+> *"Visité 20 constructoras medianas en México para entender cómo administran sus obras. Lo que encontré me dejó sin palabras — y me confirmó que el problema que estoy resolviendo con Tuvia es mucho más urgente de lo que creía."*
+
+**Ángulo:** Post de observaciones directas del campo. Sin mencionar el producto como solución — solo narrar los patrones: cuántas usaban WhatsApp como sistema de control, cuántas tenían recibos de nómina, cuántas sabían su margen real en tiempo real. Terminar con la observación más sorprendente.
+
+**CTA:**
+> *"¿Reconoces tu empresa en alguno de estos patrones? Sé honesto en los comentarios."*
+
+---
+
+**#7 — El subcontratista que desapareció**
+
+**Hook:**
+> *"Pagaron el 50% de anticipo. El subcontratista llegó 3 días, dejó el trabajo a la mitad y desapareció. No había contrato escrito. ¿Qué opciones tenían?"*
+
+**Ángulo:** Historia real de un problema con subcontratistas. Explicar qué elementos debe tener un contrato de subcontrato que realmente te proteja: alcance de trabajo específico, penalizaciones por abandono, forma de pago vinculada a avances verificables, y qué hacer legalmente cuando ya ocurrió el problema.
+
+**CTA:**
+> *"¿Has tenido un problema similar con un subcontratista? Los comentarios son un espacio seguro para hablar de esto."*
+
+---
+
+**#8 — Por qué decidí dejar la arquitectura y construir software**
+
+**Hook:**
+> *"En 2023 vi a un constructor al que conozco desde hace años cerrar su empresa. No porque fuera malo en su trabajo. Porque no tenía control de sus números. Ese día decidí que tenía que construir algo diferente."*
+
+**Ángulo:** Post de historia personal del fundador. Honesto sobre la decisión, los miedos, y la razón específica que lo llevó a crear Tuvia. No el pitch de startup — la historia humana de un arquitecto que vio un problema que nadie estaba resolviendo bien.
+
+**CTA:**
+> *"Si conoces a un constructor que esté pasando por algo parecido, etiquétalo aquí. A veces solo necesitan saber que no están solos."*
+
+---
+
+**#9 — Carrusel: Los 5 números que todo dueño de constructora debe saber de memoria**
+
+**Hook:**
+> *"Si no sabes estos 5 números de tu obra en este momento, estás tomando decisiones a ciegas."*
+
+**Ángulo:** Carrusel de 6 slides. Slide 1: hook. Slides 2–6: un número por slide con explicación de por qué importa y cómo calcularlo. Los números: (1) costo real de nómina por día de obra, (2) % de presupuesto ejecutado vs. % de avance físico, (3) costo real por m² de lo que estás construyendo, (4) días de retraso acumulados y su costo diario, (5) margen proyectado al cierre con los datos actuales.
+
+**CTA:**
+> *"Guarda este post. La próxima vez que estés en obra, revisa si tienes estos números disponibles."*
+
+---
+
+**#10 — La nómina que tardaba 8 horas ahora tarda 40 minutos**
+
+**Hook:**
+> *"Una constructora en Querétaro cerraba la nómina de 35 trabajadores cada viernes. Les tomaba 8 horas entre el residente y el administrador. Hoy lo hacen en 40 minutos. No contrataron a nadie nuevo."*
+
+**Ángulo:** Caso de éxito real con permiso del cliente. Describir el proceso anterior (Excel + WhatsApp + papeles), qué cambió, y el resultado concreto en tiempo ahorrado y en recibos de nómina legales que ahora tienen. El producto aparece orgánicamente como el vehículo del cambio, no como el protagonista.
+
+**CTA:**
+> *"Si quieres ver cómo funciona esto en tu obra específica, escríbeme 'nómina' en los comentarios o en directo."*
+
+---
+
+### TIKTOK — 10 IDEAS
+
+*(Formato: 30–60 segundos. Cámara directa o pantalla grabada. Sin producción cara.)*
+
+---
+
+**#1 — "Lo que nunca te enseñaron en la universidad sobre contratos de obra"**
+
+**Hook visual:** Cámara directa, fondo de obra o escritorio. *"Si eres arquitecto y no sabes esto, te van a robar."*
+
+**Ángulo:** 3 cláusulas que no enseñan en la facultad pero que todo arquitecto que supervisa obras necesita en sus contratos. Cada cláusula en 10 segundos: nombre, para qué sirve, consecuencia de no tenerla.
+
+**CTA:** *"Sígueme para el video donde te explico cada una a fondo. Parte 2 viene mañana."*
+
+---
+
+**#2 — "Genera un contrato de obra en 2 minutos" *(Demo rápida)*
+
+**Hook visual:** Pantalla grabada. *"Esto es lo que tardaba antes vs. lo que tarda ahora."*
+
+**Ángulo:** Split screen: lado izquierdo, Word con plantilla en blanco que hay que llenar. Lado derecho, Tuvia generando el mismo contrato en tiempo real con datos reales. No hay narración larga — solo el contraste visual con música de fondo.
+
+**CTA:** *"Link en bio para probarlo gratis 30 días."*
+
+---
+
+**#3 — "¿Cuánto te cuesta un trabajador que no registraste en el IMSS?"**
+
+**Hook visual:** Cámara directa. *"No es el salario lo que más cuesta. Es esto."*
+
+**Ángulo:** Cálculo en pantalla en tiempo real. Si tienes 10 trabajadores sin IMSS y te cacha una inspección: costo de multa por persona × 10 + costo de regularización + costo de un posible accidente de trabajo sin seguro. Total en pantalla. Cara de "¿ves?"
+
+**CTA:** *"Comenta cuántos trabajadores tienes en tu obra. Sin juzgar."*
+
+---
+
+**#4 — "Situaciones que solo los de construcción entienden" *(Humor situacional)*
+
+**Hook visual:** Texto en pantalla + voz. *"El cliente a las 7am del lunes:"*
+
+**Ángulo:** Serie de situaciones reconocibles del gremio, presentadas con humor pero con fondo real: el cliente que pide cambios y no quiere pagar extra, el subcontratista que siempre tiene una excusa, el residente que reporta por WhatsApp a las 11pm, el dueño que pregunta "¿cómo vamos?" pero no quiere la respuesta real.
+
+**CTA:** *"¿Cuál faltó? Ponla en los comentarios y hago parte 2."*
+
+---
+
+**#5 — "El día que entendí por qué las constructoras quiebran"**
+
+**Hook visual:** Cámara directa, tono serio. *"No es por falta de trabajo. Es por esto."*
+
+**Ángulo:** Historia personal breve (60 segundos). El momento específico en que el fundador vio a una constructora bien establecida cerrar por problemas administrativos, no por falta de proyectos. El diagnóstico en 3 puntos: no sabían sus costos reales, no tenían contratos que les protegieran, no tenían control de su nómina.
+
+**CTA:** *"Si esto te resonó, sígueme. Esto es de lo que hablo aquí."*
+
+---
+
+**#6 — "Diferencia entre precio alzado y contrato por administración en 60 segundos"**
+
+**Hook visual:** *"¿Cuál te conviene? Depende de esto."*
+
+**Ángulo:** Explicación ultra-concisa con ejemplos visuales (texto en pantalla + voz). Precio alzado: tú absorbes el riesgo de precio de materiales, bueno si controlas bien tus costos. Administración: el cliente absorbe el riesgo, bueno cuando hay incertidumbre en el proyecto. Cuándo usar cada uno en 2 líneas.
+
+**CTA:** *"¿Cuál usas más? Cuéntame en comentarios."*
+
+---
+
+**#7 — "Esto es lo que revisa el IMSS cuando llega a tu obra"**
+
+**Hook visual:** *"No esperes la inspección para saberlo."*
+
+**Ángulo:** Lista visual rápida de los 6 documentos que un inspector del IMSS revisa en una obra. Cada documento aparece en pantalla mientras la voz lo explica en 5 segundos. Al final: *"¿Tienes todos? Si falta alguno, empieza hoy."*
+
+**CTA:** *"Guarda este video. Lo vas a necesitar."*
+
+---
+
+**#8 — "POV: Eres el residente de una obra sin sistema de control"**
+
+**Hook visual:** POV + música de tensión. Texto en pantalla: *"Lunes 8am. El dueño pregunta cuánto llevamos gastado esta semana."*
+
+**Ángulo:** Serie de pantallas que simulan la búsqueda desesperada de información: WhatsApp con 300 mensajes de materiales, Excel que nadie actualizó desde el martes, cuaderno que está en el carro, llamadas a dos personas que no contestan. Termina con: *"Esto no tiene que ser así."*
+
+**CTA:** *"Sígueme si quieres ver cómo se ve cuando sí hay control."*
+
+---
+
+**#9 — "Cuánto gana realmente una constructora mediana en México"**
+
+**Hook visual:** *"El número que nadie te dice."*
+
+**Ángulo:** Datos reales sobre márgenes en la industria. Presupuesto bruto de una obra de $3M MXN, desglose de costos reales (materiales, mano de obra, subcontratos, indirectos, imprevistos), margen neto real si todo sale bien (10–18%), margen real promedio porque siempre hay imprevistos (3–8%). Conclusión: los márgenes son delgados y cualquier error administrativo los borra.
+
+**CTA:** *"¿Sabes cuál es tu margen real en tu obra actual? Sin adivinar."*
+
+---
+
+**#10 — "Generando 30 recibos de nómina en tiempo real" *(Demo + reacción)*
+
+**Hook visual:** Pantalla grabada con voz en off. *"Esto es lo que normalmente toma 6 horas."*
+
+**Ángulo:** Screen recording acelerado del flujo completo: entrar a Tuvia, seleccionar proyecto, confirmar asistencia de 30 trabajadores, generar nómina, descargar PDF con recibos individuales. Todo en menos de 60 segundos de video. Sin explicaciones largas — el proceso habla solo.
+
+**CTA:** *"¿Cuánto te toma a ti? Link en bio para probarlo."*
+
+---
+
+### YOUTUBE — 5 IDEAS LONG-FORM
+
+*(15–25 minutos. Formato: cámara directa + pantalla + recursos descargables)*
+
+---
+
+**Video #1 — "Cómo hacer la nómina de tu obra correctamente en México (paso a paso)"**
+
+**Hook:** *"La mayoría de constructoras en México paga nómina sin los recibos correctos. Eso es un pasivo laboral acumulándose cada semana. En este video te explico exactamente cómo hacerlo bien."*
+
+**Estructura:**
+1. Por qué un recibo de nómina mal hecho te puede costar más que el salario mismo (5 min)
+2. Qué elementos debe tener un recibo de nómina para ser válido ante IMSS y SAT (5 min)
+3. Demostración completa del proceso en Tuvia: alta de trabajadores, registro de asistencia, generación de nómina, descarga de recibos PDF (10 min)
+4. Errores más comunes y cómo evitarlos (3 min)
+
+**Recurso descargable:** Checklist de datos que necesitas de cada trabajador para registrarlo correctamente en IMSS (captura email/WhatsApp para descarga).
+
+**CTA final:** *"Si quieres hacer esto con tu equipo real, el link para el trial de 30 días está en la descripción. Yo mismo te ayudo a configurar la primera nómina."*
+
+---
+
+**Video #2 — "Cómo saber si tu obra está ganando o perdiendo dinero (antes de que sea tarde)"**
+
+**Hook:** *"La mayoría de los constructores sabe cuánto ganó o perdió en una obra cuando ya terminó. Para entonces no hay nada que hacer. Te voy a mostrar cómo saberlo en tiempo real."*
+
+**Estructura:**
+1. La diferencia entre presupuesto y control de costos real (5 min)
+2. Los 5 indicadores financieros que debes revisar cada semana en cualquier obra (7 min):
+   - Costo ejecutado vs. avance físico
+   - Variación en costo de materiales vs. presupuesto
+   - Costo real de nómina vs. estimado
+   - Pagos a subcontratistas vs. avance verificado
+   - Margen proyectado al cierre
+3. Cómo construir este dashboard en Tuvia o en Excel si no tienes sistema (8 min)
+4. Un caso real: obra que estaba perdiendo $40,000 MXN sin que nadie lo supiera hasta la semana 8
+
+**Recurso descargable:** Plantilla Excel de control de costos de obra (con fórmulas pre-armadas).
+
+**CTA final:** *"Si quieres esto automatizado y en tiempo real, en la descripción está el link para probar Tuvia gratis."*
+
+---
+
+**Video #3 — "El contrato de obra que sí te protege: guía completa para constructoras mexicanas"**
+
+**Hook:** *"El 70% de los conflictos entre constructores y clientes en México se resuelven en el contrato — o en la falta de uno. Te voy a explicar qué debe tener el tuyo para que no seas el 70%."*
+
+**Estructura:**
+1. Los tipos de contrato de obra en México y cuándo usar cada uno (5 min)
+2. Las 10 cláusulas que no pueden faltar — explicadas en lenguaje de constructor, no de abogado (12 min):
+   - Alcance exacto del trabajo
+   - Forma y calendario de pagos
+   - Penalización por retraso en pagos del cliente
+   - Procedimiento de cambios y extras
+   - Actas de avance y entrega
+   - Responsabilidad por materiales
+   - Vigencia y terminación anticipada
+   - Resolución de disputas
+   - Garantías
+   - Jurisdicción
+3. Los 3 errores más comunes en contratos de obra que he visto (5 min)
+4. Demo: generar un contrato completo en Tuvia en 5 minutos
+
+**Recurso descargable:** Plantilla de contrato de obra por precio alzado en Word, lista para editar.
+
+**CTA final:** *"Si quieres generarlo automáticamente con tus datos reales, el link está abajo. El primer mes es gratuito."*
+
+---
+
+**Video #4 — "Cómo administrar una constructora sin volverse loco: el sistema que uso"**
+
+**Hook:** *"No existe un MBA para dueños de constructoras. Nadie te enseña a administrar una empresa de construcción en la universidad. Lo que sí existe es un sistema que funciona — y en este video te lo explico completo."*
+
+**Estructura:**
+1. El problema real de las constructoras medianas: buenos en construcción, malos en administración (5 min)
+2. Las 4 áreas que necesitas controlar para que tu constructora sea rentable (3 min):
+   - Personal y nómina
+   - Materiales y proveedores
+   - Contratos y clientes
+   - Finanzas por proyecto
+3. Cómo estructura el trabajo cada área — flujo de trabajo semanal, mensual y por obra (10 min)
+4. Qué herramientas usar para cada área (Excel vs. software dedicado) con honestidad sobre cuándo cada uno tiene sentido (5 min)
+
+**Recurso descargable:** Calendario semanal de administración de obra (PDF con tareas por día/área).
+
+**CTA final:** *"Si quieres que te ayude a implementar esto en tu constructora, escríbeme directamente. Y si quieres ver cómo Tuvia automatiza la mayoría de esto, el link está abajo."*
+
+---
+
+**Video #5 — "Por qué construí Tuvia: el problema que vi en la industria y que nadie estaba resolviendo"**
+
+**Hook:** *"Soy arquitecto. Llevo años en la industria de la construcción en México. Y durante todo ese tiempo vi el mismo problema repetirse una y otra vez en las constructoras con las que trabajé. Hoy te cuento qué vi, qué decidí hacer, y en qué está Tuvia hoy."*
+
+**Estructura:**
+1. Mi historia en la construcción: qué vi desde adentro que me preocupó (7 min)
+2. El momento específico que me hizo decidir construir el software (3 min)
+3. Qué problema resuelve Tuvia y para quién exactamente (5 min)
+4. Dónde está el producto hoy, qué sigue, y cómo pueden los constructores participar en hacerlo mejor (5 min)
+5. Una invitación directa: si eres constructor y reconoces el problema, habla conmigo
+
+**Sin recurso descargable en este video.** La conversión es directa: mensaje de WhatsApp o solicitud de demo.
+
+**CTA final:** *"Si eres dueño de una constructora y esto resuena contigo, escríbeme directamente. No te voy a mandar un bot ni una secuencia de correos. Te respondo yo."*
+
+---
+
+### RESUMEN DE PRODUCCIÓN
+
+| Plataforma | Frecuencia | Prioridad | Objetivo principal |
+|---|---|---|---|
+| **LinkedIn** | 3–4 posts/semana | Alta | Conversión directa a demos |
+| **YouTube** | 1 video/semana | Alta | SEO + autoridad a largo plazo |
+| **TikTok** | 4–5 videos/semana | Media | Alcance y reconocimiento de marca |
+
+**Orden de producción recomendado para semana 1:**
+1. LinkedIn post #8 (historia personal) — no requiere preparación, solo honestidad
+2. YouTube video #5 (el por qué de Tuvia) — establece la narrativa fundacional
+3. TikTok #5 (el día que entendí) — versión corta de la misma historia
+
+**La misma historia, tres formatos, tres plataformas. Sin producir contenido nuevo. Solo adaptando el mismo mensaje al formato de cada canal.**

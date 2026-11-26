@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recibo de pago — Subcontrato</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 18mm;
+    }
+    h1 {
+      font-size: 16pt;
+      text-align: center;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 10pt;
+      color: #64748b;
+      margin-bottom: 22px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #334155;
+    }
+    .box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: #64748b; font-size: 10pt; }
+    .value { font-weight: 600; text-align: right; flex: 1; }
+    .amount {
+      font-size: 18pt;
+      font-weight: 700;
+      color: #0f766e;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .footer {
+      margin-top: 28px;
+      font-size: 9pt;
+      color: #94a3b8;
+      text-align: center;
+    }
+    @media print {
+      body { padding: 12mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Recibo de pago</h1>
+  <p class="subtitle">Subcontrato · Control de obra</p>
+
+  <div class="box">
+    <div class="row">
+      <span class="label">Subcontrato</span>
+      <span class="value">{{nombre_subcontrato}}</span>
+    </div>
+    <div class="row">
+      <span class="label">Obra / proyecto</span>
+      <span class="value">{{obra}}</span>
+    </div>
+    <div class="row">
+      <span class="label">Tipo de pago</span>
+      <span class="value">{{tipo}}</span>
+    </div>
+    <div class="row">
+      <span class="label">Fecha del pago</span>
+      <span class="value">{{fecha}}</span>
+    </div>
+  </div>
+
+  <p class="label" style="text-align:center;margin-bottom:6px;">Monto pagado</p>
+  <p class="amount">{{monto}}</p>
+
+  <p class="footer">
+    Documento generado electrónicamente para fines de control financiero y archivo.
+  </p>
+</body>
+</html>

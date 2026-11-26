@@ -1,0 +1,689 @@
+## Table `User`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `email` | `text` |  |
+| `name` | `text` |  Nullable |
+| `createdAt` | `timestamp` |  |
+| `updatedAt` | `timestamp` |  |
+| `is_platform_admin` | `bool` |  |
+
+## Table `_prisma_migrations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `varchar` | Primary |
+| `checksum` | `varchar` |  |
+| `finished_at` | `timestamptz` |  Nullable |
+| `migration_name` | `varchar` |  |
+| `logs` | `text` |  Nullable |
+| `rolled_back_at` | `timestamptz` |  Nullable |
+| `started_at` | `timestamptz` |  |
+| `applied_steps_count` | `int4` |  |
+
+## Table `attendances`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `worker_id` | `text` |  |
+| `date` | `date` |  |
+| `present` | `bool` |  |
+| `project_id` | `text` |  |
+| `organization_id` | `uuid` |  |
+
+## Table `automation_events`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `type` | `varchar` |  |
+| `created_at` | `timestamptz` |  |
+
+## Table `clause_variables`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `variable` | `text` |  |
+| `label` | `text` |  |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `clause_variables_laboral`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `variable` | `text` |  |
+| `label` | `text` |  |
+
+## Table `clauses`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `clause_code` | `text` |  |
+| `category` | `text` |  |
+| `title` | `text` |  |
+| `clause_text` | `text` |  |
+| `contract_types` | `_text` |  |
+| `type_sat` | `text` |  Nullable |
+| `resume` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `contract_archetypes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `clause_code` | `text` |  |
+| `precio_alzado` | `text` |  Nullable |
+| `administracion` | `text` |  Nullable |
+| `remodelacion` | `text` |  Nullable |
+| `obra_parcial` | `text` |  Nullable |
+| `servicios_tecnicos` | `text` |  Nullable |
+| `destajista` | `text` |  Nullable |
+| `subcontratista` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `contract_archetypes_laboral`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `clause_code` | `text` |  |
+| `contract_type` | `text` |  |
+| `status` | `text` |  |
+
+## Table `contract_template_versions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `template_id` | `uuid` |  |
+| `html` | `text` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `contract_templates`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `template_name` | `text` |  |
+| `contract_type` | `text` |  |
+| `clause_codes` | `_text` |  Nullable |
+| `created_at` | `timestamp` |  |
+
+## Table `contract_templates_custom`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `name` | `text` |  |
+| `html` | `text` |  |
+| `variables` | `jsonb` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `version` | `int4` |  |
+| `template_type` | `CustomTemplateType` |  |
+
+## Table `contract_templates_laboral`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `template_name` | `text` |  |
+| `contract_type` | `text` |  |
+| `clause_codes` | `_text` |  Nullable |
+| `created_at` | `timestamp` |  |
+
+## Table `contracts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `contract_type` | `text` |  |
+| `form_data` | `jsonb` |  |
+| `pdf_path` | `text` |  Nullable |
+| `user_id` | `text` |  Nullable |
+| `created_at` | `timestamp` |  |
+| `contract_id` | `text` |  |
+| `contract_text` | `text` |  |
+| `organization_id` | `uuid` |  |
+| `worker_id` | `text` |  Nullable |
+| `project_id` | `text` |  Nullable |
+| `legacy_unscoped` | `bool` |  |
+
+## Table `demo_requests`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `name` | `varchar` |  |
+| `email` | `varchar` |  |
+| `phone` | `varchar` |  Nullable |
+| `message` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `estimations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `project_id` | `text` |  |
+| `amount` | `numeric` |  |
+| `estimation_date` | `date` |  |
+| `pdf_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  Nullable |
+| `subtype` | `text` |  Nullable |
+| `is_paid` | `bool` |  Nullable |
+
+## Table `financial_movements`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `project_id` | `text` |  |
+| `amount` | `numeric` |  |
+| `reference_id` | `text` |  Nullable |
+| `created_at` | `timestamp` |  |
+| `organization_id` | `uuid` |  |
+| `concept` | `text` |  |
+| `type` | `FinancialMovementType` |  |
+| `subtype` | `text` |  Nullable |
+
+## Table `material_catalog`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `name` | `text` |  |
+| `unit` | `text` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `material_order_items`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `order_id` | `text` |  |
+| `material_name` | `text` |  |
+| `unit` | `text` |  |
+| `quantity` | `numeric` |  |
+| `note` | `text` |  Nullable |
+
+## Table `material_orders`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `project_id` | `text` |  |
+| `created_by_id` | `text` |  |
+| `status` | `MaterialOrderStatus` |  |
+| `created_at` | `timestamp` |  |
+| `approved_at` | `timestamp` |  Nullable |
+| `purchased_at` | `timestamp` |  Nullable |
+| `notes` | `text` |  Nullable |
+
+## Table `material_purchases`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `order_id` | `text` |  Unique |
+| `total_amount` | `numeric` |  |
+| `invoice_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  Nullable |
+| `supplier_id` | `uuid` |  Nullable |
+
+## Table `order_invoices`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `order_id` | `text` |  |
+| `supplier` | `text` |  |
+| `total_amount` | `numeric` |  |
+| `invoice_file_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  |
+| `supplier_id` | `uuid` |  Nullable |
+
+## Table `organization_invitations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `organization_id` | `uuid` |  |
+| `email` | `text` |  |
+| `role` | `text` |  |
+| `token` | `text` |  Nullable |
+| `expires_at` | `timestamp` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `organization_users`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `user_id` | `text` |  |
+| `role` | `text` |  |
+| `created_at` | `timestamp` |  Nullable |
+
+## Table `organizations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `owner_id` | `text` |  |
+| `plan_type` | `OrganizationPlanType` |  |
+| `created_at` | `timestamp` |  Nullable |
+| `is_trial` | `bool` |  |
+| `trial_ends_at` | `timestamp` |  Nullable |
+| `stripe_customer_id` | `text` |  Nullable |
+| `stripe_subscription_id` | `text` |  Nullable |
+| `stripe_price_id` | `text` |  Nullable |
+| `subscription_status` | `text` |  Nullable |
+| `current_period_end` | `timestamp` |  Nullable |
+| `onboarding_completed` | `bool` |  |
+| `billing_pending_review` | `bool` |  |
+
+## Table `payroll_items`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `payroll_id` | `text` |  |
+| `worker_id` | `text` |  |
+| `days_worked` | `int4` |  |
+| `amount` | `numeric` |  |
+| `bonus` | `numeric` |  |
+| `discount` | `numeric` |  |
+| `infonavit` | `numeric` |  |
+| `imss` | `numeric` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `weekly_salary_snapshot` | `numeric` |  Nullable |
+| `daily_rate_snapshot` | `numeric` |  Nullable |
+
+## Table `payroll_processing_metrics`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `payroll_id` | `text` |  |
+| `organization_id` | `text` |  |
+| `employees_count` | `int4` |  |
+| `combined_time_ms` | `int4` |  |
+| `background_time_ms` | `int4` |  |
+| `total_time_ms` | `int4` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `payroll_receipts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `payroll_id` | `text` |  |
+| `payroll_item_id` | `text` |  |
+| `worker_id` | `text` |  |
+| `pdf_path` | `text` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `payrolls`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `project_id` | `text` |  |
+| `week_start` | `date` |  |
+| `week_end` | `date` |  |
+| `total_amount` | `numeric` |  |
+| `created_at` | `timestamp` |  |
+| `status` | `PayrollStatus` |  |
+
+## Table `project_schedules`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `project_id` | `text` |  |
+| `start_date` | `date` |  |
+| `end_date` | `date` |  |
+| `type` | `text` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `created_at` | `timestamp` |  Nullable |
+
+## Table `projects`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `organization_id` | `uuid` |  |
+| `name` | `text` |  |
+| `client_name` | `text` |  |
+| `location` | `text` |  Nullable |
+| `budget_amount` | `numeric` |  |
+| `start_date` | `date` |  Nullable |
+| `end_date` | `date` |  Nullable |
+| `status` | `text` |  |
+| `created_at` | `timestamp` |  |
+| `contract_amount` | `numeric` |  Nullable |
+| `latitude` | `float8` |  Nullable |
+| `longitude` | `float8` |  Nullable |
+| `resident_user_id` | `text` |  Nullable |
+| `contract_extension_amount` | `numeric` |  Nullable |
+| `contract_extension_days` | `int4` |  Nullable |
+
+## Table `quick_contract_clauses`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `clause_code` | `text` |  |
+| `section_code` | `text` |  |
+| `clause_title` | `text` |  |
+| `clause_text` | `text` |  |
+| `order` | `int4` |  |
+
+## Table `quick_contract_form_fields`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `field` | `text` |  |
+| `label` | `text` |  |
+| `type` | `text` |  |
+| `required` | `bool` |  |
+| `step` | `int4` |  |
+| `placeholder` | `text` |  Nullable |
+
+## Table `quick_contract_sections`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `section_code` | `text` |  |
+| `section_title` | `text` |  |
+| `order` | `int4` |  |
+
+## Table `quick_contract_variables`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `variable` | `text` |  |
+| `label` | `text` |  |
+| `type` | `text` |  |
+| `source` | `text` |  |
+
+## Table `role_permissions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `role` | `text` |  |
+| `resource` | `text` |  |
+| `can_view` | `bool` |  |
+| `can_create` | `bool` |  |
+| `can_edit` | `bool` |  |
+| `can_delete` | `bool` |  |
+| `can_approve` | `bool` |  |
+
+## Table `stripe_webhook_events`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `event_type` | `text` |  |
+| `received_at` | `timestamp` |  |
+| `customer_id` | `text` |  Nullable |
+| `subscription_id` | `text` |  Nullable |
+
+## Table `subcontract_payments`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `subcontract_id` | `uuid` |  |
+| `amount` | `numeric` |  |
+| `type` | `SubcontractPaymentType` |  |
+| `date` | `date` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `receipt_pdf_path` | `text` |  Nullable |
+
+## Table `subcontracts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `project_id` | `text` |  |
+| `name` | `text` |  |
+| `total_amount` | `numeric` |  |
+| `paid_amount` | `numeric` |  Nullable |
+| `status` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `supplier_payments`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `purchase_order_id` | `text` |  |
+| `supplier_id` | `uuid` |  |
+| `amount` | `numeric` |  |
+| `concept` | `text` |  Nullable |
+| `payment_date` | `timestamptz` |  |
+| `receipt_url` | `text` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `suppliers`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `name` | `text` |  |
+| `contact_name` | `text` |  Nullable |
+| `phone` | `text` |  Nullable |
+| `email` | `text` |  Nullable |
+| `address` | `text` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `created_at` | `timestamp` |  Nullable |
+
+## Table `trial_email_logs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `organization_id` | `uuid` |  |
+| `day_sent` | `int4` |  |
+| `sent_at` | `timestamp` |  |
+
+## Table `user_feedback`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `user_id` | `text` |  |
+| `user_email` | `text` |  Nullable |
+| `message` | `text` |  |
+| `current_route` | `varchar` |  |
+| `created_at` | `timestamptz` |  |
+
+## Table `user_plans`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `user_id` | `text` |  |
+| `plan_type` | `PlanType` |  |
+| `contracts_used` | `int4` |  |
+| `contracts_limit` | `int4` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `worker_audit_logs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `worker_id` | `text` |  |
+| `changed_fields` | `jsonb` |  |
+| `old_value` | `jsonb` |  Nullable |
+| `new_value` | `jsonb` |  Nullable |
+| `changed_by` | `uuid` |  |
+| `created_at` | `timestamp` |  |
+
+## Table `worker_contracts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `worker_id` | `text` |  |
+| `project_id` | `text` |  |
+| `template_id` | `uuid` |  Nullable |
+| `pdf_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  |
+| `signed_file_url` | `text` |  Nullable |
+
+## Table `worker_documents`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `worker_id` | `text` |  |
+| `document_type` | `WorkerDocumentType` |  |
+| `text_value` | `text` |  Nullable |
+| `file_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  Nullable |
+
+## Table `worker_projects`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `worker_id` | `text` |  |
+| `project_id` | `text` |  |
+| `assigned_at` | `timestamp` |  |
+
+## Table `workers`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `name` | `text` |  |
+| `position` | `text` |  |
+| `weekly_salary` | `numeric` |  |
+| `ine_url` | `text` |  Nullable |
+| `tax_certificate_url` | `text` |  Nullable |
+| `photo_url` | `text` |  Nullable |
+| `created_at` | `timestamp` |  |
+| `organization_id` | `uuid` |  |
+| `rfc` | `text` |  Nullable |
+| `curp` | `text` |  Nullable |
+| `nss` | `text` |  Nullable |
+| `active` | `bool` |  |
+

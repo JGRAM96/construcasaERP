@@ -1,0 +1,169 @@
+Este análisis es de mercado, no requiere leer más código. Aquí el análisis realista del mercado mexicano:
+
+---
+
+## Análisis de Mercado: Tuvia en México
+
+---
+
+### 1. TAMAÑO Y CONDICIÓN DEL MERCADO
+
+**El sector construcción en México:**
+- Contribuye ~7–8% del PIB nacional (INEGI)
+- ~500,000 empresas constructoras registradas ante el SAT, de las cuales **más del 92% son micro y pequeñas** (menos de 50 empleados)
+- La CMIC (Cámara Mexicana de la Industria de la Construcción) registra ~20,000 empresas socias activas, que representan la franja formal y con mayor capacidad de pago
+- El sector emplea directamente a más de 4 millones de personas, la mayoría con contratos informales o semanales
+
+**Nivel de adopción digital:**
+
+| Segmento | Herramienta predominante hoy |
+|---|---|
+| Micro/pequeño | WhatsApp + cuaderno + Excel básico |
+| Mediano | Excel + Word + contador externo + Aspel NOI (nómina) |
+| Grande | CONTPAQi Obra, SIAC, ERP interno, o Procore (raro) |
+
+La adopción de SaaS verticales en construcción en México está en una fase comparable a donde estaba la restauración hace 6–7 años antes de que entraran plataformas como Poster o Bind ERP. **El mercado está subdigitalizado, no por falta de necesidad, sino por falta de oferta localizada.**
+
+**Resistencia al software — causas reales en México:**
+
+1. **"El contador lo lleva"** — la figura del contador externo absorbe toda la fricción administrativa y actúa como filtro que bloquea nuevas herramientas
+2. **Desconfianza en la nube** — "mis contratos y costos de obra son privados, no los quiero en internet" (argumento real, frecuente en dueños mayores de 45 años)
+3. **Curva de aprendizaje vs. urgencia** — el dueño siempre está en "modo apagafuegos"; nunca hay tiempo de aprender un sistema nuevo
+4. **Percepción de costo** — cualquier gasto recurrente se percibe como carga, no como inversión, hasta que se demuestra ROI concreto
+
+---
+
+### 2. SEGMENTOS Y ANÁLISIS DETALLADO
+
+---
+
+#### Segmento A — Contratistas Pequeños
+*Albañilería, remodelación, acabados. 1–10 trabajadores. 1–2 obras simultáneas. Ingresos: $500K–$5M MXN/año.*
+
+| Dimensión | Evaluación |
+|---|---|
+| **Dolor principal** | No tienen contratos escritos; cobranza informal; IMSS sin registrar; no saben si ganaron en la obra |
+| **Capacidad de pago** | $200–$500 MXN/mes máximo |
+| **Resistencia** | MUY ALTA — no tienen empleado administrativo, el dueño hace todo desde el celular, no entienden el valor antes de usarlo |
+| **Ticket de venta** | Bajo |
+| **Costo de adquisición** | Alto (requiere educación de mercado) |
+
+**Veredicto:** Mercado enorme pero ineficiente de adquirir. No es el objetivo inicial. A futuro, solo si hay un flujo 100% mobile-first con onboarding de menos de 10 minutos.
+
+---
+
+#### Segmento B — Constructoras Medianas
+*Construcción residencial, comercial, obra civil. 10–150 trabajadores. 3–10 obras simultáneas. Ingresos: $10M–$300M MXN/año.*
+
+| Dimensión | Evaluación |
+|---|---|
+| **Dolor principal** | Nómina semanal mal controlada; pérdida de costos en materiales; contratos laborales sin respaldo ante IMSS; no saben el costo real de una obra hasta que termina; subcontratos sin control |
+| **Capacidad de pago** | $1,500–$6,000 MXN/mes sin problema si el ROI es demostrable |
+| **Resistencia** | MEDIA — el dueño resiste pero tiene un administrador o residente que sería el *champion* interno |
+| **Ticket de venta** | Medio-Alto |
+| **Costo de adquisición** | Medio (venta consultiva, demo personalizada, caso de uso cercano) |
+
+**Veredicto:** **Es el ICP correcto.** Tiene el dolor exacto que resuelve Tuvia, tiene la estructura organizacional que corresponde a los roles del sistema (owner, residente, compras), y tiene capacidad de pago real.
+
+---
+
+#### Segmento C — Desarrolladoras Inmobiliarias
+*Construyen para vender o rentar. 10–200 empleados. Proyectos de 20+ unidades. Ingresos: $50M–$2,000M MXN/año.*
+
+| Dimensión | Evaluación |
+|---|---|
+| **Dolor principal** | Gestión de compradores (CRM de ventas), promesas de compraventa, actas entrega-recepción, flujo de preventas vs. construcción |
+| **Capacidad de pago** | ALTA ($5,000–$20,000 MXN/mes) |
+| **Resistencia** | BAJA en tecnología, pero son selectivos |
+| **Fit con Tuvia** | MUY BAJO — su dolor central es vender unidades y gestionar clientes compradores, no nómina de albañiles |
+
+**Veredicto:** Capacidad de pago atractiva pero producto incorrecto para su dolor real. No perseguir este segmento sin un módulo CRM inmobiliario dedicado. El esfuerzo de adaptación no vale la pena en etapa temprana.
+
+---
+
+#### Segmento D — Ingenieros/Arquitectos Independientes
+*Directores de obra o proyectistas que supervisan obras para clientes. 1–5 personas. 2–8 proyectos simultáneos.*
+
+| Dimensión | Evaluación |
+|---|---|
+| **Dolor principal** | Verse profesional ante sus clientes; tener contratos escritos; controlar costos para reportar al cliente; manejar a los subcontratistas |
+| **Capacidad de pago** | $400–$1,200 MXN/mes |
+| **Resistencia** | BAJA — son universitarios, adoptan tecnología, buscan diferenciarse |
+| **Fit con Tuvia** | MEDIO-ALTO para contratos y reportes financieros; bajo para nómina masiva |
+
+**Veredicto:** Segmento secundario muy interesante como **canal de distribución indirecto**. Un arquitecto que usa Tuvia puede recomendar o incluso venderlo a sus clientes constructores. Potencial de programa de referidos o de agencia.
+
+---
+
+### 3. COMPETENCIA
+
+#### Directa (software)
+
+| Competidor | País | Realidad |
+|---|---|---|
+| **Procore** | EUA | $2,000–$10,000 USD/mes. Irrelevante para PyME mexicana |
+| **Buildertrend / CoConstruct** | EUA | En inglés, flujos para mercado anglosajón, sin cumplimiento IMSS/SAT |
+| **SIAC** | México | Enfocado en obra pública y grandes contratistas. Muy complejo |
+| **CONTPAQi Obra** | México | Módulo de la suite CONTPAQi. Caro, requiere implementador, no SaaS puro |
+| **Aspel NOI** | México | Solo nómina. Sin contratos, sin proyectos, sin materiales |
+| **Apps genéricas** (Monday, Notion) | Global | Sin cumplimiento legal mexicano, sin nómina, sin contratos IMSS |
+| **Gestión de Obras (apps locales)** | México | Fragmentadas, sin generación de contratos legales, sin motor de cláusulas |
+
+**Brecha real:** No existe en México un SaaS SMB que combine **contratos legales + nómina IMSS + control financiero de obra** en una sola plataforma con precio accesible. Tuvia está en un espacio prácticamente vacío.
+
+#### Indirecta (el enemigo real)
+
+| Herramienta | Por qué gana hoy | Por qué pierde a largo plazo |
+|---|---|---|
+| **WhatsApp** | Cero fricción, todos lo usan, gratis | No hay registro, no hay historial, datos se pierden, no hay PDF legal |
+| **Excel** | Flexible, familiar, offline, "gratis" | No escala, no genera PDFs, no tiene control de versiones, errores humanos |
+| **Contador externo** | Maneja la angustia fiscal del dueño | Cara, lenta, no tiempo real, no conoce el proyecto |
+| **Papel + carpeta** | Tangible, sin curva de aprendizaje | Se pierde, no se puede buscar, no hay copia de respaldo |
+
+El **costo de inacción** para una constructora mediana en México es real y cuantificable: multas IMSS por trabajadores no registrados ($5,000–$50,000 MXN por caso), contratos sin validez legal que terminan en litigios ($20,000–$200,000 MXN), y proyectos que pierden dinero sin que el dueño lo sepa hasta el final. Tuvia puede monetizar ese miedo directamente.
+
+---
+
+### 4. OUTPUT ESTRATÉGICO
+
+---
+
+#### Mejor segmento para atacar PRIMERO: **Constructoras Medianas (10–150 empleados)**
+
+**Por qué:**
+
+1. **Tienen el problema exacto que Tuvia resuelve** — nómina semanal formal, múltiples trabajadores con IMSS, subcontratos, proyectos simultáneos, necesitan contratos escritos
+2. **Ya tienen estructura organizacional** que corresponde a los roles del sistema (dueño, residente, compras)
+3. **El ROI es calculable en la primera conversación** — "¿cuánto le cobras a tu abogado por un contrato? ¿cuánto tiempo pierde tu residente en Excel cada semana?"
+4. **El decision-maker es accesible** — en una constructora de 20 personas, hablas directamente con el dueño o el administrador, no hay comité de compras
+5. **Capacidad de pago real** sin requerir aprobación corporativa
+
+#### Sensibilidad al precio
+
+| Plan | Precio sugerido | Lógica |
+|---|---|---|
+| **BASIC** (1 obra, 10 trabajadores) | $799 MXN/mes | Umbral de decisión impulsiva — menos de lo que cuesta una cena de negocios |
+| **PRO** (5 obras, 50 trabajadores) | $2,499 MXN/mes | Precio "serio" pero justificable con 1 solo contrato ahorrado |
+| **ENTERPRISE** (ilimitado) | $5,999+ MXN/mes | Para constructoras con administrador dedicado |
+
+**Nota crítica sobre comportamiento de pago en México:** el pago anual con 2 meses gratis convierte mejor que el mensual puro en este segmento. Los dueños de constructoras piensan en ciclos anuales, no mensuales, y prefieren "cerrar" el gasto una vez al año.
+
+#### Dificultad de venta: **MEDIA-ALTA**
+
+| Factor | Impacto |
+|---|---|
+| El decision-maker no está en su escritorio | Alto — hay que ir a la obra o contactar por WhatsApp |
+| La demostración debe ser visual e inmediata | Alto — PDF generado en tiempo real en la demo o se pierde la atención |
+| El contador externo puede bloquear la adopción | Medio — hay que convertirlo en aliado, no en enemigo |
+| El precio es razonable pero requiere justificación | Medio — case studies de ahorro concretos son obligatorios |
+| No hay competencia directa que ya educó el mercado | Bajo — no hay que desplazar a nadie, pero sí hay que crear el hábito |
+
+**Canal de ventas más efectivo para México en esta etapa:**
+1. **WhatsApp + video demo de 3 minutos** — la forma en que las PyME mexicanas evalúan SaaS
+2. **Alianzas con contadores/despachos contables** que sirven a constructoras — son el gatekeeper más influyente
+3. **Grupos de Facebook y comunidades CMIC** — donde los constructores medianos realmente buscan recomendaciones
+4. **YouTube con casos de uso específicos** — "cómo hacer la nómina de tu obra en 10 minutos" tiene búsqueda real en México
+
+---
+
+**Resumen en una línea:** El cliente ideal de Tuvia ya existe, ya tiene el dolor, no tiene alternativa local accesible, y está dispuesto a pagar si alguien le muestra el ROI en los primeros 5 minutos de conversación.

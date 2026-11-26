@@ -1,0 +1,11 @@
+node_modules/
+.next/
+dist/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+output/
+generated-contracts/
+backups/
+.DS_Store

@@ -1,0 +1,29 @@
+Creé el Canvas `infrastructure-runtime-audit.canvas.tsx` con la matriz completa.
+
+## 1. Bottlenecks Reales
+- **Playwright dentro del proceso API.** `PDF_MAX_CONCURRENCY` default `2` protege memoria, pero convierte todos los PDFs en una cola global dentro de Express. Contratos, recibos y subcontratos compiten por el mismo Chromium.
+- **Cola de nómina en memoria.** `payrollQueue` es un array local con concurrencia default `1`. No tiene persistencia, backpressure, retry real ni estado observable.
+- **Estado async en `Map` local.** `combinedPdfJobs` y `activePayrollJobs` viven en memoria. Con dos instancias, restart o deploy, el polling de PDFs deja de funcionar.
+- **Arranque instala Chromium.** `npm start` ejecuta `npx playwright install chromium && node dist/app.js`; el cold start depende de red/CDN y escritura en disco.
+- **ZIP/PDF completos en RAM.** Bulk de contratos y recibos combinados acumulan buffers, fusionan PDFs y responden archivos grandes desde memoria.
+
+## 2. Riesgos en Producción
+- Si Render escala a más de una instancia, los jobs async fallan intermitentemente porque el `jobId` solo existe en la instancia que lo creó.
+- Si hay deploy durante generación PDF, se pierden jobs en memoria y buffers ya generados.
+- Si sube la carga de nómina/contratos, la API normal sufre latencia porque comparte CPU/RAM con Chromium.
+- La documentación de deploy aún menciona Puppeteer, pero el código usa Playwright; esto puede romper builds operativos.
+- Varias env vars críticas de operación PDF/cola no están en `.env.example`: `PDF_MAX_CONCURRENCY`, `PAYROLL_QUEUE_CONCURRENCY`, `MAX_PDF_WORKERS`, `MAX_SAFE_PAYROLL_PDF_WORKERS`.
+
+## 3. Qué Rompería Primero
+Primero rompería **recibos PDF async de nómina**: cola serial, estado local, buffers en memoria y polling no distribuido.
+
+Después rompería **bulk de contratos/ZIP**, por CPU Playwright, memoria de buffers y `fetch` de PDFs públicos para recomponer resultados.
+
+Luego aparecerían problemas de **cold start/deploy**, por instalar Chromium en `start` y depender de que los templates existan en el cwd correcto.
+
+## 4. Plan por Fases
+- **Fase 0: estabilizar deploy.** Instalar Chromium en build/imagen, alinear docs a Playwright, copiar templates en build y documentar env vars operativas.
+- **Fase 1: límites y observabilidad.** Rate limit por org para PDFs, métricas de cola/duración/tamaño, timeout configurable y alertas por jobs lentos/OOM.
+- **Fase 2: cola persistente.** Mover jobs a DB/Redis/BullMQ; polling por estado persistido, no por `Map`.
+- **Fase 3: separar workers PDF.** API solo encola; workers dedicados generan PDFs, suben a Storage y actualizan estado.
+- **Fase 4: escalar horizontalmente.** API stateless multi-instancia, workers autoscalables, resultados en Storage, dashboards de colas y retries controlados.

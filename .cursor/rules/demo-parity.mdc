@@ -1,0 +1,25 @@
+---
+description: Paridad demo — avisar si el cambio en la app real no se refleja o verifica en /demo
+alwaysApply: true
+---
+
+# Paridad con la sección demo (`/demo`)
+
+Cuando el cambio toque **funcionalidad de producto** (no solo copy/marketing aislado), el agente debe **comprobar o mencionar explícitamente** si también aplica a la demo.
+
+## Tras editar o añadir, si corresponde, confirmar o advertir
+
+- **`frontend/src/app/(app)/`** — nueva ruta, página o flujo: ¿existe equivalente bajo `frontend/src/app/demo/` (re-export o página demo)?
+- **`apiClient`, llamadas HTTP, nueva ruta de API**: ¿está cubierta en handlers/mock demo (`demoApiHandlers`, `resolveDemoApi`, datos demo)?
+- **Hooks con `isDemoRoute` / comportamiento distinto en demo**: ¿sigue siendo coherente el nuevo comportamiento?
+- **Middleware solo-app**, gates de auth, Server Actions: ¿la demo debe comportarse igual o está exenta por diseño?
+
+## Obligación de comunicación
+
+Si **no** se ha actualizado la demo (o no se puede verificar en esta sesión), el agente debe **decírselo al usuario en la respuesta final**: qué falta (re-export, handler demo, hook, etc.) y en qué archivos suele tocarse.
+
+No asumir que “solo cambiar la app” actualiza la demo automáticamente salvo que el código sea **claramente compartido** (misma página re-exportada, mismo camino vía `apiClient` con mock ya existente).
+
+## Cuándo puede no hacer falta mencionar demo
+
+Cambios puramente **landing/marketing**, **backend sin uso en frontend**, **tests**, **docs**, **infra**, o código que por definición **no** se ejecuta en rutas `/demo`.

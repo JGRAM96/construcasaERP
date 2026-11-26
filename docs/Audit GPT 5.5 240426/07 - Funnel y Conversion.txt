@@ -1,0 +1,34 @@
+Creé el Canvas `user-conversion-funnel-audit.canvas.tsx` con la matriz completa.
+
+## Diagnóstico
+El problema no es que nadie pregunte: **WhatsApp sí genera intención inicial**. El problema es que la landing convierte a conversación, pero no a pipeline. La home no captura datos, no califica, no mide clics y no conserva contexto comercial antes de sacar al usuario del sitio.
+
+## 1. Problemas del Funnel Actual
+- **Home sin captura propia:** `LandingHome` solo manda a WhatsApp; no usa `demo-request`.
+- **WhatsApp genérico:** todos los CTAs usan el mismo `WHATSAPP_URL` y mismo mensaje, sin plan, fuente, dolor, UTM ni tamaño de obra.
+- **Demo desconectada del tráfico frío:** `ScheduleDemoModal` existe, pero el CTA que lo usa no está montado en la home.
+- **Lead magnet aislado:** `/plantilla-control-obra` sí captura nombre/email/WhatsApp y dispara pixel, pero la home no lo integra como ruta alternativa.
+- **Tracking insuficiente:** Meta Pixel solo está en la página de plantilla; la home no mide clic WhatsApp, pricing, scroll ni CTA.
+- **`demo-request` mezcla intenciones:** siempre manda el email de plantilla Excel, incluso si el usuario pidió demo.
+- **Confianza mejorable:** testimonio poco atribuible, métricas sin contexto, textos sin acentos y `SITE_URL` con fallback `tudominio.com`.
+
+## 2. Fricción en Conversión
+La fricción principal es comercial: ventas recibe “Hola, vi su página…” sin saber si es una empresa de 2 obras o un curioso. Eso obliga a empezar desde cero en WhatsApp y enfría leads.
+
+También hay fricción de confianza: el comprador de construcción castiga detalles pequeños. Ortografía, prueba social débil y oferta “cupo limitado” sin cupo real reducen credibilidad.
+
+## 3. Oportunidades
+- Convertir WhatsApp en **CTA calificado**, no solo chat.
+- Añadir un mini diagnóstico antes de WhatsApp: obras activas, trabajadores, rol.
+- Usar `demo-request` en la home con `source: landing_home`.
+- Integrar el lead magnet como alternativa para usuarios fríos.
+- Medir eventos mínimos: clic WhatsApp, submit lead, vista precios, clic plan.
+- Separar backend: demo, lead magnet y contacto comercial no deben ser el mismo flujo.
+
+## 4. Estrategia Concreta
+1. **Semana 1:** medir y capturar. Agregar eventos en home, `source/utm`, y mini formulario o demo CTA visible.
+2. **Semana 2:** WhatsApp calificado. Generar mensaje dinámico: “Soy dueño/residente, tengo X obras y Y trabajadores, vengo de precios/hero”.
+3. **Semana 3:** confianza. Corregir acentos, `NEXT_PUBLIC_SITE_URL`, prueba social con nombre/cargo o segundo caso verificable.
+4. **Semana 4:** seguimiento. Flujo lead magnet → correo → WhatsApp → diagnóstico 15 min → trial/onboarding.
+
+La jugada concreta: **no quitar WhatsApp**, sino ponerle contexto y medición antes del clic.

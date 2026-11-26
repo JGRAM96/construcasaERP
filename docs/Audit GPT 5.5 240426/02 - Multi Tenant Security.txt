@@ -1,0 +1,146 @@
+Creé un Canvas específico en `C:\Users\aok\.cursor\projects\c-Repo-Git-tuvia\canvases\multi-tenant-security-audit.canvas.tsx`.
+
+No encontré un IDOR clásico evidente en CRUD core de `projects`, `workers`, `payroll`, `subcontracts` o `contracts`: en general validan `organizationId` con `findFirst`, `updateMany`, `deleteMany` o joins por `project.organizationId`. Las vulnerabilidades reales están en autorización transversal y recursos externos a Prisma.
+
+## Vulnerabilidades Reales
+1. **Alta: RBAC fail-open**
+`backend/src/core/middleware/requirePermission.ts`
+
+**Exploit:** si `RBAC_ENFORCE` no está exactamente en `"true"`, cualquier miembro autenticado de una org puede pasar rutas protegidas por `requirePermission`, por ejemplo crear nómina, generar contratos o borrar recursos si la ruta depende de RBAC.
+
+**Fix:**
+```ts
+function shouldEnforce(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return process.env.RBAC_ENFORCE !== 'false';
+  }
+  return process.env.RBAC_ENFORCE === 'true';
+}
+```
+
+2. **Alta: permisos globales editables por admin de cualquier tenant**
+`backend/src/modules/permissions/*`
+
+`RolePermission` no tiene `organizationId`. Un admin de una org puede llamar `GET /permissions`, obtener IDs globales y hacer `PATCH /permissions/:id`, afectando roles de todos los tenants.
+
+**Exploit:** owner de una org trial cambia permisos globales de `residente` o `compras`.
+
+**Fix corto:** restringir `/permissions` a platform admin.
+```ts
+import { requirePlatformAdmin } from '../../core/admin/requirePlatformAdmin';
+
+permissionsRouter.use(authenticateUser);
+permissionsRouter.use(requirePlatformAdmin);
+```
+
+**Fix correcto:** agregar `organizationId` a `RolePermission` y usar `@@unique([organizationId, role, resource])`.
+
+3. **Alta: `POST /storage/signed-url` firma objetos sin ownership**
+`backend/src/modules/storage/storage.controller.ts`
+`backend/src/core/storage/storageSignedUrl.service.ts`
+
+El endpoint acepta una URL arbitraria del bucket permitido y genera signed URL sin comprobar que el path pertenece a `req.organizationId`.
+
+**Exploit:** usuario de Org A conoce una URL/path de `contracts` de Org B y obtiene signed URL temporal.
+
+**Fix:**
+```ts
+const parsed = parseSupabasePublicStorageUrl(url);
+if (!parsed) return res.status(400).json({ error: 'URL inválida' });
+
+const allowedPrefixes = [
+  `${organizationId}/`,
+  `payroll-receipts/${organizationId}/`,
+  `subcontracts/${organizationId}/`,
+];
+
+if (!allowedPrefixes.some((p) => parsed.path.startsWith(p))) {
+  return res.status(403).json({ error: 'Forbidden' });
+}
+```
+
+Mejor aún: no aceptar URL; aceptar `resourceType + resourceId` y resolver el objeto desde BD con `organizationId`.
+
+4. **Media/Alta: invitación aceptable por cualquier email**
+`backend/src/modules/organization/invitations/invitations.controller.ts`
+
+El handler dice explícitamente que no exige que el email autenticado coincida con `inv.email`.
+
+**Exploit:** alguien obtiene/reenvía un token de invitación para admin y lo acepta desde otra cuenta.
+
+**Fix:**
+```ts
+const authEmail = email.trim().toLowerCase();
+const invitedEmail = inv.email.trim().toLowerCase();
+
+if (authEmail !== invitedEmail) {
+  return { err: 'EMAIL_MISMATCH' as const };
+}
+```
+
+5. **Alta: exports/finanzas sin `requirePermission`**
+Rutas sensibles:
+`GET /export/pdf`
+`GET /projects/:id/export-summary`
+`GET /projects/:projectId/costs`
+`GET /projects/:projectId/financial-movements`
+`GET /projects/:projectId/cost-history`
+
+**Exploit:** un rol operativo dentro de la org descarga costos, nómina, workers, movimientos y reportes completos sin permiso explícito, solo por membresía.
+
+**Fix en rutas:**
+```ts
+router.get(
+  '/:id/export-summary',
+  authenticateUser,
+  attachOrganizationId,
+  ensureOrganizationPlan,
+  ensureActiveSubscription,
+  requirePermission('reports', 'canView'),
+  exportProjectSummary
+);
+```
+
+Para costos/movimientos usar `requirePermission('financial', 'canView')`.
+
+6. **Media: `GET /projects/:projectId/attendance` tiene cadena débil**
+`backend/src/modules/construction/attendance/attendance.routes.ts`
+
+El `GET` solo usa `authenticateUser` + `attachOrganizationId`; el `PUT` sí pasa por plan/suscripción.
+
+**Exploit:** miembro de org lee asistencia aunque no tenga módulo activo o permiso.
+
+**Fix:**
+```ts
+projectAttendanceRouter.get(
+  '/:projectId/attendance',
+  authenticateUser,
+  attachOrganizationId,
+  ensureOrganizationPlan,
+  ensureActiveSubscription,
+  requirePermission('attendance', 'canView'),
+  getAttendanceHandler
+);
+```
+
+7. **Media: `contractId` único global causa DoS cross-tenant**
+`backend/prisma/schema.prisma`
+`backend/src/modules/contracts/services/contracts.service.ts`
+
+`Contract.contractId` es `@unique`, pero se genera por organización (`CO-2026-0001`). Un tenant puede ocupar IDs que otro tenant necesita.
+
+**Fix:**
+```prisma
+model Contract {
+  contractId     String @map("contract_id")
+  organizationId String @map("organization_id") @db.Uuid
+
+  @@unique([organizationId, contractId])
+}
+```
+
+Y generar el consecutivo con contador transaccional por `organizationId + year`.
+
+Prioridad recomendada: cerrar `requirePermission` fail-closed, bloquear `/permissions` global, y validar ownership en `/storage/signed-url`. Esos tres reducen el riesgo real más grande.
+
+#### 

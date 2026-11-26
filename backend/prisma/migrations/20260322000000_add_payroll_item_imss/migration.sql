@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "payroll_items" ADD COLUMN IF NOT EXISTS "imss" DECIMAL(15,2) NOT NULL DEFAULT 0;

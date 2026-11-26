@@ -1,0 +1,93 @@
+Creé un Canvas específico en `C:\Users\aok\.cursor\projects\c-Repo-Git-tuvia\canvases\rbac-audit.canvas.tsx`.
+
+## 1. Nivel Real De Seguridad
+**Bajo.**
+
+El RBAC existe como matriz y UI, pero no es un control confiable porque:
+
+- `requirePermission()` es **fail-open** si `RBAC_ENFORCE !== "true"`.
+- `RBAC_LOG_ONLY=true` registra denegaciones pero deja pasar requests.
+- Muchas rutas sensibles no llaman `requirePermission`.
+- `RolePermission` es global, no por organización.
+- El frontend oculta acciones con `usePermissions`, pero varias APIs permiten la acción igualmente.
+
+Con `RBAC_ENFORCE=true` y rutas completas, subiría a **medio**. Hoy es más “aparente” que seguro.
+
+## 2. Rutas Críticas Expuestas
+- `POST /quick-contract/generate`: no usa `requirePermission('contracts', 'canCreate')`. Un usuario sin permiso de contratos puede generar contrato rápido si el plan lo permite.
+- `PUT /projects/:projectId/attendance`: no usa `requirePermission`. Cualquier miembro de la org puede editar asistencia.
+- `POST/PATCH/DELETE /suppliers`: no usan `requirePermission`; solo `/suppliers/overview` usa `orders.canView`.
+- `GET /export/pdf`: export organizacional completo sin permiso `reports`/`financial`.
+- `GET /projects/:id/export-summary`: Excel con costos, nómina, workers y movimientos sin `requirePermission`.
+- `GET /projects/:projectId/costs`, `/financial-movements`, `/cost-history`: tienen plan financiero, pero no RBAC financiero.
+- `GET /projects`, `GET /projects/:id`, `GET /projects/:projectId/resident-summary`: lecturas de obra/presupuesto sin `projects.canView`.
+- `GET /legal/options`, `GET /legal/variables`: sin `contracts.canView`; `variables` ni siquiera usa `planGuardContracts`.
+- `POST /storage/signed-url`: no es RBAC puro, pero está sin permiso/ownership y puede firmar recursos si conoce URL.
+
+## 3. Problemas De Diseño
+`RolePermission` no tiene `organizationId`, pero la UI está en `/config/permissions` dentro de una organización. Eso implica que un admin de cualquier tenant edita una matriz global.
+
+`requirePermission()` depende de configuración runtime:
+
+```ts
+function shouldEnforce(): boolean {
+  return process.env.RBAC_ENFORCE === 'true';
+}
+```
+
+Si falta el env, el middleware hace `next()`.
+
+También hay mezcla de modelos: algunas rutas usan `RolePermission`, otras usan `isAccountAdminRole()` directo, y otras solo confían en membresía + plan. No hay una política backend consistente de “toda ruta privada declara permiso o waiver explícito”.
+
+Frontend/backend están desalineados: el frontend bloquea botones con `p.*`, pero el backend no siempre exige lo mismo. Ejemplo claro: frontend revisa `p.orders.canApprove` para acciones de pedidos/proveedores, pero `POST/PATCH/DELETE /suppliers` no revisa permisos.
+
+## 4. Recomendaciones
+1. Hacer RBAC **fail-closed** en producción:
+
+```ts
+function shouldEnforce(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return process.env.RBAC_ENFORCE !== 'false';
+  }
+  return process.env.RBAC_ENFORCE === 'true';
+}
+```
+
+2. Bloquear edición global de permisos. O solo platform admins pueden editar `/permissions`, o migrar `RolePermission` a scope por org:
+
+```prisma
+model RolePermission {
+  id             String @id @default(uuid())
+  organizationId String @map("organization_id") @db.Uuid
+  role           String
+  resource       String
+  canView        Boolean @default(false)
+  canCreate      Boolean @default(false)
+  canEdit        Boolean @default(false)
+  canDelete      Boolean @default(false)
+  canApprove     Boolean @default(false)
+
+  @@unique([organizationId, role, resource])
+}
+```
+
+3. Añadir `requirePermission` a rutas críticas:
+- `quick-contract`: `contracts.canView` / `contracts.canCreate`
+- `attendance`: `attendance.canView` / `attendance.canEdit`
+- `suppliers`: `orders.canView/create/edit/delete` o recurso nuevo `suppliers`
+- `exports`: `reports.canView` o `financial.canView`
+- project finance reads: `financial.canView`
+
+4. Crear una factory de rutas privadas para evitar omisiones:
+
+```ts
+privateRoute({
+  auth: true,
+  org: true,
+  plan: true,
+  subscription: true,
+  permission: ['financial', 'canView'],
+}, getProjectCosts)
+```
+
+5. Agregar test de cobertura: toda ruta privada debe tener `requirePermission(...)` o un waiver documentado (`billing`, `health`, `demo-request`, `webhook`, etc.).

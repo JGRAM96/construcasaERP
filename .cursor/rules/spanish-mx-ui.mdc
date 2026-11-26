@@ -1,0 +1,26 @@
+---
+description: UI y copy para usuarios en español mexicano; anglicismos aceptados cuando ayuden
+alwaysApply: true
+---
+
+# Español mexicano en la experiencia de usuario
+
+La plataforma debe estar **visualmente y para los usuarios finales en español mexicano**: etiquetas, botones, mensajes de error, vacíos, onboarding, demo, emails/templates visibles en cliente cuando estén en español, ayudas y metadatos orientados al público MX.
+
+## Anglicismos
+
+Los **anglicismos habituales en México están bien** (p. ej. *email*, *login*, *software*, *trial*, *checkout*, nombres de producto o términos ya asimilados) cuando mejoran claridad o coinciden con lo que el usuario espera. No “traducir por traducir” si el anglicismo es el uso estándar local.
+
+## Qué priorizar en español
+
+- Copy orientado al usuario: **natural**, **directo**, mexicano (no forzar España ni neutro raro).
+- **Ortografía**: tildes, **ñ**, UTF-8; convenciones ya definidas en `frontend/lib/copyStandards.ts` cuando aplique.
+- **Moneda y contexto**: MXN, referencias locales cuando el producto lo asuma (sin imponer otros países).
+
+## Qué puede quedar en inglés
+
+- Código, nombres de variables, rutas API.
+- Comentarios técnicos para desarrolladores.
+- Strings que provengan **literalmente** del proveedor (Stripe, Supabase, etc.) si no hay capa de traducción.
+
+Al añadir texto nuevo visible, **por defecto redactar en español mexicano** y solo usar anglicismo cuando sea una elección consciente de UX, no por omisión.

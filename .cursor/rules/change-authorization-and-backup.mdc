@@ -1,0 +1,41 @@
+---
+description: Autorización explícita antes de cambios y respaldo del último estado funcional
+alwaysApply: true
+---
+
+# Autorización de cambios y respaldo
+
+## Frase obligatoria antes de cambiar
+
+Antes de **aplicar cambios materiales** (código, configuración del repo, migraciones, scripts que alteren datos, o acciones **destructivas o de escritura** en plataformas conectadas vía MCP: Render, Supabase, Stripe, etc.):
+
+1. **No** edites archivos, no ejecutes comandos que modifiquen estado remoto o local de producto, ni confirmes operaciones irreversibles.
+2. Pide al usuario que escriba en el chat, **de forma textual y exacta** (misma ortografía y sin comillas), la siguiente frase:
+
+   `autorizo la confirmacion del cambio`
+
+3. Solo después de que el **mensaje del usuario contenga esa frase literal**, procede con el cambio acordado. Si el usuario autoriza de otra forma pero **sin esa frase**, **no** implementes hasta que la incluya tal cual.
+
+**Qué cuenta como cambio:** parches en `frontend/`, `backend/`, infra, prisma, rutas demo si aplica, y cualquier MCP que cree, borre o modifique recursos salvo lectura diagnóstica.
+
+**Fuera de alcance obligatorio:** responder en solo lectura, buscar en el código, audit logs/MCP solo lectura, explicaciones; no requieren la frase.
+
+## Respaldo del último estado funcional
+
+**Tras** recibir la frase autorizadora y **antes** del primer cambio en archivos de producto o comandos equivalentes:
+
+- **Repositorio Git:** deja un punto de recuperación explícito, por ejemplo:
+  - etiqueta liviana tipo `backup/pre-change-YYYYMMDD-<tema>` en el commit actual (**HEAD**), **o**
+  - commit local con mensaje claro tipo `wip: backup antes de <breve tema>` solo si el flujo del usuario acepta commit en esa rama;
+  - si el usuario prefiere no commitear, **detente** y pídele que haga él commit/tag manual y que confirme cuando exista antes de editar.
+
+- No elimines trabajo sin que exista ese respaldo **o** un SHA/commit que el usuario declare como último bueno documentado en el mensaje.
+
+- Archivos **fuera del repo** (p. ej. solo `~/.cursor/mcp.json`): no versionar en git; si el cambio los toca, indicar copia manual o respaldo con sufijo (`.bak`) antes de editar, con acuerdo del usuario.
+
+## Orden resumido
+
+1. Propuesta clara de qué harás.  
+2. Pedir la frase exacta `autorizo la confirmacion del cambio`.  
+3. Al recibirla: **respaldo** (tag/commit o instrucción explícita si no se puede automatizar).  
+4. Aplicar el cambio.

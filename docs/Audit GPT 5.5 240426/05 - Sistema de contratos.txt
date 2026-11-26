@@ -1,0 +1,57 @@
+Creé el Canvas `contracts-system-audit.canvas.tsx` con la matriz completa.
+
+## Nivel Real
+El sistema de contratos es **funcional, pero débil como sistema legal/auditable**. Genera PDFs y guarda registros, pero no garantiza bien identidad documental, idempotencia fuerte ni trazabilidad exacta de template/variables/versiones.
+
+## 1. Problemas Actuales
+
+- **Idempotencia débil por ventana temporal.**  
+  `generateCustomTemplateContract()` y bulk reutilizan contratos solo si existe uno igual en los últimos 10 minutos. Después de esa ventana, el mismo trabajador/obra/template puede generar otro contrato lógico duplicado.
+
+- **`Contract` y `WorkerContract` son historiales paralelos.**  
+  `Contract` guarda el contrato real; `WorkerContract` guarda `workerId/projectId/templateId/pdfUrl`, pero no tiene FK a `Contract`. Pueden divergir: perfil del trabajador muestra un contrato, reportes/listado muestran otro.
+
+- **`contractId` secuencial no es seguro en concurrencia.**  
+  `generateSequentialContractId()` hace `findMany + max + 1`. Dos requests simultáneos pueden producir el mismo `CO-2026-000X`; como `contractId` es `@unique`, uno fallará o generará inconsistencias de storage.
+
+- **PDF/storage se generan antes de confirmar DB.**  
+  Se renderiza PDF y se sube a Supabase antes de `contract.create()`. Si falla la creación, queda PDF huérfano sin registro auditable.
+
+- **Regeneración custom calcula/sube antes de validar idempotencia.**  
+  En `regenerateContract`, para `custom_template`, se genera y sube PDF antes del check de reutilización. Puede devolver `reused: true` y aun así dejar un archivo nuevo huérfano.
+
+- **No se guarda versión/hash de template usado.**  
+  `Contract.formData` guarda `templateId`, pero no `templateVersion`, `templateHtmlHash` ni snapshot de variables. Si la plantilla cambia, no puedes probar exactamente qué versión produjo el PDF.
+
+- **Variables faltantes no bloquean contrato.**  
+  `validateTemplateVariables()` produce warnings, pero el render continúa con placeholders. Para un contrato legal, esto permite PDFs incompletos.
+
+## 2. Impacto en Negocio
+
+- Contratos duplicados para el mismo trabajador/obra/template: confusión sobre cuál firmar o cuál es vigente.
+- PDFs sin registro o registros sin trazabilidad exacta: problema en auditorías, disputas legales y export/delete de organización.
+- Plantillas editadas rompen evidencia histórica: no se puede demostrar qué texto/variables existían al firmar.
+- Fallas intermitentes bajo carga: generación masiva puede producir errores por `contractId` y consumo alto de memoria/Playwright/ZIP.
+
+## 3. Riesgos Futuros
+
+- Con múltiples instancias, la secuencia `max+1` y la idempotencia por búsqueda previa empeoran.
+- Bulk de contratos escala mal: genera PDFs en serie, ZIP en memoria y descarga PDFs existentes vía `fetch(pdfPath)` público.
+- `WorkerContract` se convertirá en una segunda fuente de verdad difícil de reconciliar.
+- El modelo actual no soporta bien estados como `draft`, `generated`, `signed`, `voided`, `superseded`.
+
+## 4. Mejoras Recomendadas
+
+Prioridad alta:
+
+- Crear una entidad `ContractGenerationRequest` o `ContractDocument` con `idempotencyKey`: `organizationId + workerId + projectId + templateId + templateVersion + payloadHash + source/payrollId`.
+- Hacer que `WorkerContract` referencie `Contract.id`, o eliminarlo como fuente independiente y derivarlo desde `Contract`.
+- Guardar en `Contract`: `templateId`, `templateVersion`, `templateHtmlHash`, `variablesSnapshot`, `source`, `sourceId`, `status`.
+
+Prioridad media:
+
+- Reemplazar `generateSequentialContractId()` por secuencia atómica en DB (`ContractSequence` con transaction lock) o usar UUID como ID técnico y folio asignado transaccionalmente.
+- No emitir contratos legales si faltan variables críticas; permitir placeholders solo en preview/draft.
+- Cambiar generación bulk a job persistente con estados por trabajador y cleanup/retry de storage.
+
+El mayor fix arquitectónico: tratar el contrato como **documento inmutable versionado**, no como PDF generado al vuelo desde datos vivos.

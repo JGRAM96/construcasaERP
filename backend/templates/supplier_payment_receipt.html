@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recibo de pago a proveedor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page {
+      size: 8.5in 5.5in;
+      margin: 10mm;
+    }
+    html, body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.4;
+      color: #0f172a;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body {
+      max-width: 8.5in;
+      min-height: 5.5in;
+      margin: 0 auto;
+      padding: 0 2mm;
+    }
+    h1 {
+      font-size: 14pt;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+      color: #0f172a;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 9pt;
+      color: #64748b;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #334155;
+    }
+    .grid {
+      display: table;
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: table-row;
+    }
+    .cell {
+      display: table-cell;
+      padding: 6px 0;
+      vertical-align: top;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .row:last-child .cell {
+      border-bottom: none;
+    }
+    .label {
+      color: #64748b;
+      font-size: 9pt;
+      width: 38%;
+      padding-right: 10px;
+    }
+    .value {
+      font-weight: 600;
+      font-size: 10pt;
+      text-align: right;
+    }
+    .value-left {
+      font-weight: 600;
+      font-size: 10pt;
+      text-align: left;
+    }
+    .amount-wrap {
+      text-align: center;
+      margin: 10px 0 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+    .amount-label {
+      font-size: 9pt;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .amount {
+      font-size: 17pt;
+      font-weight: 700;
+      color: #0f766e;
+      letter-spacing: 0.02em;
+    }
+    .signature {
+      margin-top: 18px;
+      padding-top: 8px;
+    }
+    .signature-line {
+      border-top: 1px solid #334155;
+      max-width: 240px;
+      margin: 36px auto 6px;
+    }
+    .signature-caption {
+      text-align: center;
+      font-size: 9pt;
+      color: #64748b;
+    }
+    .footer {
+      margin-top: 10px;
+      font-size: 8pt;
+      color: #94a3b8;
+      text-align: center;
+    }
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Recibo de pago a proveedor</h1>
+  <p class="subtitle">Pedido de materiales · Control de obra</p>
+
+  <div class="grid">
+    <div class="row">
+      <div class="cell label">Proveedor</div>
+      <div class="cell value-left">{{proveedor}}</div>
+    </div>
+    <div class="row">
+      <div class="cell label">Pedido relacionado</div>
+      <div class="cell value-left">{{pedido}}</div>
+    </div>
+    <div class="row">
+      <div class="cell label">Obra / proyecto</div>
+      <div class="cell value-left">{{obra}}</div>
+    </div>
+    <div class="row">
+      <div class="cell label">Concepto</div>
+      <div class="cell value-left">{{concepto}}</div>
+    </div>
+    <div class="row">
+      <div class="cell label">Fecha del pago</div>
+      <div class="cell value">{{fecha}}</div>
+    </div>
+  </div>
+
+  <div class="amount-wrap">
+    <p class="amount-label">Monto pagado</p>
+    <p class="amount">{{monto}}</p>
+  </div>
+
+  <div class="signature">
+    <div class="signature-line"></div>
+    <p class="signature-caption">{{firma}}</p>
+  </div>
+
+  <p class="footer">
+    Documento para archivo y comprobante de pago. Generado electrónicamente.
+  </p>
+</body>
+</html>

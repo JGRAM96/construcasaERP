@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "payroll_items" ADD COLUMN "bonus" DECIMAL(15,2) NOT NULL DEFAULT 0;
+ALTER TABLE "payroll_items" ADD COLUMN "discount" DECIMAL(15,2) NOT NULL DEFAULT 0;
+ALTER TABLE "payroll_items" ADD COLUMN "infonavit" DECIMAL(15,2) NOT NULL DEFAULT 0;

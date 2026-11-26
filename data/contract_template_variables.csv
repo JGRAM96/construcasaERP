@@ -1,0 +1,19 @@
+variable,label,type,source
+direccion_obra,Dirección de la obra,text,form
+colonia_obra,Colonia,text,form
+ciudad_obra,Ciudad,text,form
+estado_obra,Estado,text,form
+descripcion_obra,Descripción de la obra,text,form
+nombre_cliente,Nombre del cliente,text,form
+nombre_contratista,Nombre del contratista,text,form
+monto_contrato,Monto del contrato,text,form
+monto_contrato_letras,Monto del contrato en letras,text,system
+anticipo_porcentaje,Porcentaje de anticipo,text,form
+anticipo_monto,Monto del anticipo,text,system
+anticipo_monto_letras,Anticipo en letras,text,system
+fecha_contrato,Fecha del contrato,text,system
+fecha_inicio,Fecha de inicio,date,form
+fecha_termino,Fecha de término,date,system
+plazo_dias,Plazo en días,text,form
+pena_porcentaje,Porcentaje de penalización,text,form
+dias_revision,Días para revisión,text,form

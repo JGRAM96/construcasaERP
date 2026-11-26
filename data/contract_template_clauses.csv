@@ -1,0 +1,22 @@
+clause_code,section_code,clause_title,clause_text,order
+QC-DEC-001,DECLARACIONES,Declaraciones del cliente,"EL CLIENTE {{nombre_cliente}} y EL CONTRATISTA {{nombre_contratista}} celebran el presente contrato bajo protesta de decir verdad.",1
+QC-DEC-002,DECLARACIONES,Declaración de capacidad,"Las partes declaran tener plena capacidad jurídica para suscribir el presente instrumento.",2
+QC-DEC-003,DECLARACIONES,Declaración del inmueble,"EL CLIENTE declara ser propietario o tener la posesión legal del inmueble.",3
+QC-DEC-004,DECLARACIONES,Objeto lícito,"Las partes declaran que el objeto del contrato es lícito y no contraviene disposiciones de orden público.",4
+QC-OBRA-001,OBRA,Ubicación de la obra,"Los trabajos se ejecutarán en el inmueble ubicado en {{direccion_obra}}, Colonia {{colonia_obra}}, {{ciudad_obra}}, {{estado_obra}}.",1
+QC-OBJ-001,OBJETO,Objeto del contrato,"Por medio del presente contrato las partes convienen en la ejecución de los trabajos de {{descripcion_obra}} en el inmueble referido.",1
+QC-OBJ-002,OBJETO,Alcance,"El alcance comprende únicamente los trabajos descritos en los documentos contractuales.",2
+QC-CLI-001,CLIENTE,Datos de las partes,"EL CLIENTE {{nombre_cliente}} y EL CONTRATISTA {{nombre_contratista}} son las partes del presente contrato.",1
+QC-PAG-001,PAGO,Precio,"El monto total del contrato es {{monto_contrato}} ({{monto_contrato_letras}}) más IVA en su caso.",1
+QC-PAG-002,PAGO,Forma de pago,"Los pagos se realizarán conforme a los avances de obra aprobados.",2
+QC-PAG-003,PAGO,Anticipo,"EL CLIENTE entregará un anticipo equivalente al {{anticipo_porcentaje}}% del monto del contrato, equivalente a {{anticipo_monto}} ({{anticipo_monto_letras}}).",3
+QC-PLA-001,PLAZO,Plazo de ejecución,"El plazo de ejecución será de {{plazo_dias}} días naturales, iniciando el {{fecha_inicio}} y concluyendo el {{fecha_termino}}.",1
+QC-PLA-002,PLAZO,Recepción,"Si no existen observaciones dentro de {{dias_revision}} días la obra se tendrá por recibida.",2
+QC-OBL-001,OBLIGACIONES,Obligaciones del contratista,"EL CONTRATISTA ejecutará los trabajos con calidad técnica y conforme a los documentos del contrato.",1
+QC-OBL-002,OBLIGACIONES,Obligaciones del cliente,"EL CLIENTE pagará oportunamente y facilitará el acceso al inmueble.",2
+QC-OBL-003,OBLIGACIONES,Penalización,"En caso de atraso se aplicará una penalización de {{pena_porcentaje}}% del monto del contrato por día.",3
+QC-TAD-001,TAD,Trabajos adicionales,"Los trabajos no previstos serán cubiertos mediante orden de cambio firmada por ambas partes.",1
+QC-RES-001,RES,Responsabilidad,"Cada parte responderá por los daños derivados de su incumplimiento.",1
+QC-GAR-001,GAR,Garantía,"EL CONTRATISTA garantiza los trabajos conforme a la ley aplicable.",1
+QC-FIR-001,FIR,Firmas,"Leído y enteradas las partes firman el {{fecha_contrato}} en {{direccion_obra}}.",1
+QC-FIR-002,FIR,Aclaración,"Este contrato se celebra por duplicado con un ejemplar para cada parte.",2

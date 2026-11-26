@@ -1,0 +1,183 @@
+﻿variable,nombre
+{{plazo_confidencialidad}},Vigencia de confidencialidad (meses)
+{{nacionalidad_cliente}},Nacionalidad Cliente
+{{nombre_cliente}},Nombre del Cliente
+{{numero_id_cliente}},No. ID Cliente
+{{tipo_id_cliente}},Tipo de identificacion del Cliente
+{{domicilio_cliente}},Domicilio de Identificacion del Cliente
+{{rfc_cliente}},RFC Cliente
+{{direccion_obra}},Direccion de la obra
+{{titulo_posesion}},Escrituras/Arrendamiento/Comodato/etc.
+{{nombre_rep_cliente}},Representante Legal
+{{razon_social_cliente}},Razon Social
+{{nombre_contratista}},Nombre de Contratista
+{{numero_id_contratista}},No. ID Contratista
+{{tipo_id_contratista}},Tipo de identificacion del Contratista
+{{domicilio_contratista}},Domicilio de Identificacion del Contratista
+{{rfc_contratista}},RFC Contratista
+{{razon_social_contratista}},Razon Social
+{{superficie_terreno}},Superficie del predio (m2)
+{{ciudad_obra}},Ciudad
+{{colonia_obra}},Colonia
+{{estado_obra}},Estado
+{{domicilio_subcontratista}},Domicilio del Subcontratista
+{{nombre_subcontratista}},Nombre Subcontratista
+{{rfc_subcontratista}},RFC Subcontratista
+{{domicilio_destajista}},Domicilio del Destajista
+{{nombre_destajista}},Nombre Destajista
+{{rfc_destajista}},RFC Destajista
+{{descripcion_trabajo_destajo}},Descripcion de los Trabajos
+{{correo_oficial_cliente}},Correo electronico del cliente para notificacion
+{{correo_oficial_contratista}},Correo electronico del contratista para notificacion
+{{dias_aviso_cambio_domicilio}},
+{{domicilio_notificaciones_cliente}},Domicilio del cliente para notificacion
+{{domicilio_notificaciones_contratista}},Domicilio del contratista para notificacion
+{{dias_notificacion_reestructura}},
+{{nombre_cliente_firma}},
+{{estado_firma}},
+{{id_testigo_1}},
+{{id_testigo_2}},
+{{plazo_garantia_vicios}},Meses de Garantia por vicios ocultos
+{{dias_atencion_garantia}},Plazo de dias para atencion de Garantias de equipos.
+{{horas_atencion_garantia}},
+{{plazo_garantia_instalaciones}},Meses de Garantia por instalación de equipos
+{{dias_entrega_fianza}},Plazo para entregar la Fianza de Cumplimiento al cliente (dias)
+{{meses_vigencia_adicional_fianza}},Meses Adicionales del termino de contrato de la Fianza de Cumplimiento
+{{nombre_beneficiario_fianza}},Nombre del Beneficiario de la Fianza de Cumplimiento
+{{porcentaje_fianza_cumplimiento}},Porcentaje de la Fianza de Cumplimiento
+{{porcentaje_fianza_anticipo}},Porcentaje de Fianza de Anticipo
+{{porcentaje_retencion_garantia}},Porcentaje de Retencion por Garantia por Estimacion
+{{dias_inspeccion_garantia}},Dias habiles maximo para revision de Garantias por el contratista
+{{dias_reparacion_garantia}},Dias habiles maximo para reparacion de Garantias por el contratista
+{{horas_inicio_reparacion_urgente}},
+{{descripcion_obra}},Descripcion de los Trabajos
+{{descripcion_trabajo_subcontrato}},Descripcion de los Trabajos Subcontratados
+{{unidad_medida_destajo}},Unidad de medida de destajo
+{{descripcion_remodelacion}},Descripcion de los Trabajos
+{{descripcion_obra_parcial}},Descripcion de los Trabajos
+{{descripcion_servicios_tecnicos}},Descripcion de los Servicios
+{{lista_exclusiones}},Exclusiones de los Trabajos
+{{plazo_notificacion_ocultos}},Dias para notificar condiciones inesperadas/ocultas
+{{frecuencia_reportes}},Dias habiles entre cada Reporte/Estimacion.
+{{responsable_costo_permisos}},Nombre del que pagará los costos de los permisos o licencias.
+{{responsable_tramites}},Nombre del encargado de los tramites y gestion
+{{dias_entrega_polizas}},Dias naturales para entrega de la Poliza de Fianza
+{{suma_asegurada_rc}},Monto de la Suma Asegurada por la Fianza
+{{dias_aviso_cambio_supervisor}},
+{{monto_maximo_oc_supervisor}},Monto maximo de cambios que puede autorizar el Supervisor del Cliente
+{{nombre_supervisor_cliente}},Supervisor a cargo de parte del Cliente
+{{dias_anticipacion_materiales_cliente}},Dias minimos de solicitud de Material
+{{frecuencia_rendicion_cuentas}},"Frecuencia de revision de gastos para cobrar el porcentaje (semanal, quincenal, mensual, etc)"
+{{formato_as_built}},"Formato de entrega de planos (DWG, PDF, Impreso, Etc)"
+{{umbral_personal_seguridad}},Cantidad de personal para requerir un Segurista certificado DC3
+{{municipio_obra}},Municipio donde se rige la normativa de Construccion
+{{monto_contrato_letra}},Monto del contrato sin IVA (Texto)
+{{monto_contrato}},Monto del contrato sin IVA (Números)
+{{moneda}},"Moneda (MXN, M.N, USD, etc)"
+{{porcentaje_fee_letra}},Porcentaje por Administracion (Texto)
+{{presupuesto_referencia_letra}},Monto del presupuesto total (Texto)
+{{presupuesto_referencia}},Monto del presupuesto total (Números)
+{{porcentaje_fee}},Porcentaje por Administracion (Número)
+{{precio_unitario_destajo_letra}},Precio Unitario de Destajo (Texto)
+{{precio_unitario_destajo}},Precio Unitario de Destajo (Números)
+{{dias_pago_anticipo}},Dias para el pago del Anticipo despues de la firma del contrato
+{{fecha_pago_anticipo}},Fecha Propuesta para el Pago del Anticipo
+{{monto_anticipo_letra}},Monto del Anticipo sin IVA (Texto)
+{{monto_anticipo}},Monto del Anticipo sin IVA (Números)
+{{porcentaje_amortizacion_anticipo}},Porcentaje de amortizacion del Anticipo (Números)
+{{porcentaje_anticipo}},Porcentaje del Anticipo (Números)
+{{dias_pago_estimacion}},Dias habiles para el pago despues de estimacion
+{{dias_revision_estimacion}},Dias habiles para revision de estimacion (para revision del cliente)
+{{frecuencia_estimaciones}},Frecuencia de estimaciones (dias naturales)
+{{forma_pago}},Forma de pago ( Deposito / efectivo / SPEI / etc)
+{{dias_verificacion_etapa}},Dias habiles del cliente para verificacion de trabajos
+{{tabla_calendario_pagos}},Descripcion de plazos de pago
+{{porcentaje_retencion_letra}},Retencion porcentual de pagos (Texto)
+{{porcentaje_retencion}},Retencion porcentual de pagos (Números)
+{{dias_reporte_revolvente}},Dias habiles para reportar los gastos del Fondo Revolvente (Números)
+{{dias_reposicion_revolvente}},Dias habiles para reposiciondel Fondo Revolvente (Números)
+{{monto_fondo_revolvente_letra}},Monto del Fondo Revolvente (Texto)
+{{monto_fondo_revolvente}},Monto del Fondo Revolvente (Números)
+{{dias_pago_fee}},Dias habiles del cliente para pago de Obra por Administracion
+{{periodicidad_fee}},"Periodicidad para pago de Obra por Administracion (Semanal, Quincenal, Mensual, Bimestral, etc)"
+{{meses_sin_ajuste}},Meses antes del ajuste tarifario por extension de trabajos
+{{dias_pago_finiquito}},Dias habiles máximos para el pago del Finiquito
+{{cp_fiscal_cliente}},Codigo Postal
+{{domicilio_fiscal_cliente}},Domicilio Fiscal del Cliente
+{{nombre_fiscal_cliente}},Nombre Fiscal del Cliente
+{{regimen_fiscal_cliente}},Regimen Fiscal
+{{rfc_fiscal_cliente}},RFC del Cliente
+{{uso_cfdi}},CFDI del Cliente
+{{dias_cfdi_retencion}},
+{{porcentaje_retencion_isr}},
+{{porcentaje_retencion_iva}},
+{{monto_penalizacion_diaria_letra}},Monto de Penalizacion diaria para el Contratista (Texto)
+{{monto_penalizacion_diaria}},Monto de Penalizacion diaria para el Contratista (Numeros)
+{{porcentaje_penalizacion_diaria}},
+{{tope_maximo_penalizacion}},Tope maximo porcentual de penalizacion sobre el contrato
+{{tasa_interes_moratorio_anual}},
+{{tasa_interes_moratorio}},Tasa de interes Moratorio Mensual sobre saldo no pagado.
+{{dias_suspension_por_mora}},Dias naturales maximos por retraso de pago para suspension o rescinsion del contrato.
+{{tope_absoluto_penalizaciones}},Tope porcentual maximo de penalizacion al contratista sobre el precio del contrato
+{{porcentaje_pena_abandono}},Pena porcentual adicional por abandono del contratista en caso de que haya saldo a favor del cliente.
+{{dias_abandono}},Dias naturales maximos para considerar Abandono de Obra por parte del Contratista
+{{monto_penalizacion_hito_letra}},
+{{monto_penalizacion_hito}},
+{{monto_pena_general_letra}},Monto de Pena convencional en caso de incumplimiento  (Texto)
+{{monto_pena_general}},Monto de Pena convencional en caso de incumplimiento  (Numeros)
+{{autor_proyecto}},Autor del Proyecto
+{{propietario_planos}},Propietario de los derechos
+{{numero_juegos_as_built}},
+{{fecha_estimada_terminacion}},Fecha de Terminación de los trabajos
+{{plazo_ejecucion_dias}},Dias naturales totales del contrato
+{{condicion_permiso_inicio}},"Condiciones (texto): Entrega del sitio,Permiso de Construccion, Permiso del Cliente, etc."
+{{dias_inicio_obra}},Plazo de dias naturales para iniciar los trabajos(Números)
+{{dias_plan_recuperacion}},Dias habiles para presentar el calendario de obra al cliente:
+{{porcentaje_desviacion_programa}},Porcentaje máximo para reajuste del calendario de obra:
+{{dias_notificacion_prorroga}},Dias habiles para aviso de prorroga.
+{{tabla_hitos_intermedios}},
+{{dias_revision_entregable}},Dias de revisión del cliente para aprobar los cambios/proyecto.
+{{plazo_servicios}},Dias habiles de los servicios proporcionados
+{{plazo_destajista_dias}},Dias habiles de ejecucion de los trabajos
+{{dias_notificacion_reclamacion}},Dias habiles para que el cliente presente la reclamacion
+{{porcentaje_tope_responsabilidad}},Porcentaje de responsabilidad del contratista
+{{dias_fm_rescision}},
+{{horas_notificacion_fm}},Tiempo de notificacion maximo para el aviso de suspension por fuerza mayor (horas)
+{{magnitud_sismo_fm}},Magnitud de sismo minimo requerido para la suspension de obligaciones
+{{dias_notificacion_reclamacion_cliente}},
+{{horas_reemplazo_personal}},
+{{ciudad_jurisdiccion}},Nombre de la Ciudad
+{{estado_jurisdiccion}},Nombre de la Estado
+{{dias_plazo_negociacion}},
+{{dias_reunion_negociacion}},
+{{ciudad_mediacion}},Nombre de la Ciudad
+{{dias_mediacion}},
+{{institucion_mediacion}},
+{{ciudad_arbitraje}},Nombre de la Ciudad
+{{institucion_arbitraje}},
+{{numero_arbitros}},
+{{dias_designacion_perito}},
+{{dias_aviso_suspension}},
+{{dias_suspension_rescision}},Dias naturales despues se la suspension de los trabajos para la rescinsion del contrato.
+{{numero_estimaciones_vencidas}},Numero de estimaciones vencidad para la suspension de los trabajos
+{{dias_aviso_suspension_cliente}},
+{{dias_max_suspension_cliente}},Dias naturales para aviso de suspesion por parte del cliente
+{{dias_movilizacion_extra}},
+{{dias_subsanar_incumplimiento}},Dias habiles para subsanar obligaciones antes de la rescionsion de contrato
+{{porcentaje_retraso_rescision}},Porcentaje de retraso de obra apra rescinsion de obra
+{{dias_sin_acceso}},Dias habiles maximos para tener acceso al sitio de trabajo antes de la rescinsion del contrato.
+{{dias_subsanar_cliente}},Dias habiles que tiene el cliente para subsanar.
+{{numero_estimaciones_rescision}},Numero de estimaciones vencidad para la rescinsion del contrato
+{{dias_aviso_desistimiento}},Dias minimos para que el cliene presente la terminacion anticipada de los trabajos
+{{porcentaje_utilidad_desistimiento}},Porcentaje a favor del contratista por Termino de obra unilateral del cliente
+{{dias_liquidacion}},Dias naturales maximos generar la liquidacion estimada economica del termino o rescinsion del contrato
+{{dias_pago_liquidacion}},Dias naturales maximos generar el pago economico del termino o rescinsion del contrato
+{{dias_notificacion_insolvencia}},Dias naturales maximos para el aviso de insolvencia
+{{dias_entrega_as_built}},"Dias habiles para la entrega de planos As-build (DWG, PDF, Impreso, Etc)"
+{{plazo_post_conf}},
+{{dias_inspeccion_recepcion}},Plazo de dias naturales para que el cliente reciba los trabajos
+{{dias_aprobacion_oc}},Dias habiles que tiene el cliente para autorizar modificaciones al proyecto
+{{dias_cotizacion_oc}},Dias habiles que tiene el contratista para presentar la cotizacion respecto a las modificaciones del proyecto
+{{dias_formalizacion_urgencia}},Dias habiles para formalizar la Orden de compra de cambios tipo urgencia/emergencia
+{{horas_reporte_urgencia}},Horas maximas para realizar un reporte de cambios tipo urgencia/emergencia
+,

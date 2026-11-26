@@ -1,0 +1,14 @@
+field,label,type,required,step,placeholder
+direccion_obra,Dirección de la obra,text,true,1,Calle, número, colonia
+colonia_obra,Colonia,text,true,1,Colonia
+ciudad_obra,Ciudad,text,true,1,Ciudad
+estado_obra,Estado,text,true,1,Estado
+descripcion_obra,Descripción de la obra,text,true,1,Descripción breve de los trabajos
+nombre_cliente,Nombre del cliente,text,true,2,Nombre completo
+nombre_contratista,Nombre del contratista,text,true,2,Nombre completo
+monto_contrato,Monto del contrato,text,true,3,Monto en pesos
+anticipo_porcentaje,Porcentaje de anticipo,text,true,3,Ej. 20
+fecha_inicio,Fecha de inicio,date,true,3,Fecha
+plazo_dias,Plazo de ejecución (días),text,true,3,Ej. 90
+pena_porcentaje,Penalización por día (%),text,true,3,Ej. 0.5
+dias_revision,Días para revisión de obra,text,true,3,Ej. 5

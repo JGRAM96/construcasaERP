@@ -1,0 +1,96 @@
+Tengo toda la información necesaria. Aquí el análisis de negocio completo:
+
+---
+
+## Análisis de Negocio: Tuvia
+
+---
+
+### 1. DEFINICIÓN DEL PRODUCTO
+
+Tuvia es un **SaaS vertical para constructoras mexicanas pequeñas y medianas** que centraliza tres operaciones críticas hoy gestionadas con Excel, WhatsApp y papel: (1) generación de contratos de obra y laborales con validez legal en México, (2) administración operativa de proyectos —personal, asistencia, nómina semanal, materiales, subcontratos, estimaciones—, y (3) control financiero por proyecto con ledger integrado. Es, en esencia, el primer sistema de registro (system of record) que una constructora necesita antes de considerar un ERP completo.
+
+---
+
+### 2. USUARIO REAL (ICP INFERIDO DEL CÓDIGO)
+
+El sistema tiene **4 roles hardcodeados en la semilla**:
+
+| Rol | Quién es en la vida real |
+|---|---|
+| `owner / admin` | Dueño de empresa constructora o socio principal |
+| `residente` | Arquitecto/ingeniero responsable de obra en campo |
+| `compras` | Encargado de pedidos de materiales y proveedores |
+| *(implícito)* | Contador externo que descarga PDFs |
+
+**Perfil de empresa objetivo real:**
+- Constructora mexicana de 5–50 empleados directos
+- Maneja 2–10 obras simultáneas
+- Tiene trabajadores con contratos IMSS (NSS, RFC, CURP, INE son campos obligatorios)
+- Paga nómina semanal en efectivo o transferencia
+- Sub-contrata mano de obra especializada
+- No tiene sistema de información; usa WhatsApp + hojas de cálculo
+
+**Lo que NO es su usuario hoy:** grandes constructoras con ERP propio (SAP, Oracle), desarrolladoras inmobiliarias con departamentos de IT, o contratistas individuales informales.
+
+---
+
+### 3. WORKFLOWS IMPLEMENTADOS
+
+El sistema cubre un ciclo de obra completo:
+
+```
+Alta de proyecto → Contrato de obra (civil) → Alta de trabajadores + docs IMSS
+→ Asignación a obra → Asistencia semanal → Nómina semanal + recibos PDF
+→ Pedidos de materiales → Subcontratos + pagos parciales → Estimaciones al cliente
+→ Dashboard financiero por proyecto → Exportación PDF
+```
+
+Adicionalmente: generación de contratos laborales masivos desde nómina, plantillas DOCX personalizables, multi-organización con invitaciones, y RBAC por recurso.
+
+---
+
+### 4. FORTALEZAS REALES
+
+#### Fortaleza #1 — **Compliance laboral como foso competitivo**
+Ningún competidor genérico (Notion, Monday, Excel) puede generar un recibo de nómina con datos IMSS válidos en México con un clic. La combinación `trabajador (NSS/RFC/CURP/INE) → asistencia → nómina semanal → recibo PDF` es un flujo de cumplimiento legal que en papel toma horas. Aquí toma minutos. **Esto reduce directamente el riesgo de multas del IMSS**, argumento de venta concreto y cuantificable.
+
+#### Fortaleza #2 — **Control financiero integrado que Excel no puede replicar**
+El `FinancialMovement` ledger que agrega nómina + materiales + gastos + subcontratos + ingresos en un solo panel por proyecto es extremadamente valioso. Las constructoras no saben si ganaron o perdieron dinero en una obra hasta que termina. Tuvia les da esa visibilidad en tiempo real. **Es el argumento que convierte al dueño de empresa**, que es quien paga la suscripción.
+
+#### Fortaleza #3 — **Contratos legales en minutos vs. abogado externo**
+El motor de cláusulas con variables (`{{nombre_cliente}}`, `{{monto_contrato}}`), tipos de contrato (precio alzado, administración, remodelación) y la lógica OBL/REC/COND/OPC es un sistema legal real, no una plantilla Word. **Ahorra entre $2,000–$8,000 MXN por contrato en honorarios de abogado.** El ROI es inmediato y fácil de demostrar.
+
+---
+
+### 5. DEBILIDADES REALES
+
+#### Debilidad #1 — **Ausencia de CFDI (facturación electrónica SAT) es un bloqueador de adopción**
+Toda empresa constructora formal en México necesita emitir y recibir **facturas CFDI** para deducir el IVA de materiales, nómina y subcontratos. Tuvia genera "recibos de nómina" en PDF pero **no son CFDI válidos ante el SAT**. El contador del cliente va a pedir los CFDI y el dueño va a seguir usando su facturador externo (Aspel-SAE, CONTPAQi, Facturama). Esto rompe el argumento de "todo en un solo lugar" y crea fricción en la adopción. Para el segmento formal, esto es un dealbreaker en cuentas mayores.
+
+#### Debilidad #2 — **No hay app móvil ni flujo optimizado para campo**
+El `residente` y los trabajadores están en obra, no frente a una computadora. Los flujos de asistencia, pedidos de materiales y notas de avance se hacen desde el celular con señal irregular. Existe una `offlineQueue` en el frontend, pero es Next.js en navegador móvil: lenta, frágil, sin cámara nativa para capturar facturas de materiales o fotos de avance de obra. **El usuario más frecuente del sistema (residente) tiene la peor experiencia**. Sin app móvil nativa o PWA robusta, el residente abandona y vuelve al WhatsApp.
+
+#### Debilidad #3 — **Posicionamiento fragmentado: ¿es un generador de contratos o un ERP de obras?**
+Hay dos flujos de contrato (`QuickContract` y `ContractBuilder`), un CRM de proyectos, nómina, materiales, finanzas y un editor de plantillas DOCX. El producto intenta ser todo para todos y el mensaje de venta no está claro. La landing page debe responder en 5 segundos "¿qué hace esto?" y ahora mismo la respuesta son 8 cosas distintas. **El equipo de ventas no va a saber qué caso de uso priorizar**, y el cliente potencial no va a entender por qué lo necesita. Elegir un gancho principal (ej. "genera tu contrato de obra en 3 minutos") y presentar lo demás como beneficios secundarios es urgente para la conversión.
+
+---
+
+### 6. VALOR OCULTO QUE EL FUNDADOR PUEDE NO ESTAR EXPLOTANDO
+
+- **El multi-organización es infraestructura para un modelo de revendedor**: un despacho de arquitectura o un gestor de obras podría administrar 10 clientes (constructoras) desde una cuenta. Modelo de agencia nunca mencionado explícitamente en el código pero completamente soportado.
+- **Los datos de nómina semanal son un activo de crédito**: las constructoras no tienen historial financiero formal. El ledger de Tuvia podría convertirse en base para scoring crediticio o financiamiento de materiales. Oportunidad de embedded finance a largo plazo.
+- **El catálogo de materiales (`MaterialCatalog`) es un grafo de precios de mercado**: si se agrega geolocalización y escala, es un índice de precios de materiales de construcción regional. Dato extremadamente valioso para proveedores y distribuidores.
+
+---
+
+### RESUMEN EJECUTIVO
+
+| Dimensión | Evaluación |
+|---|---|
+| **Problema real** | Sí, crítico y mal resuelto por el mercado |
+| **Diferenciación vs. Excel/WhatsApp** | Alta en control de costos y contratos |
+| **Riesgo de adopción principal** | Campo sin móvil + sin CFDI |
+| **Fortaleza más defensible** | Compliance laboral IMSS integrado con nómina |
+| **Palanca de ventas más rápida** | ROI inmediato en contratos (ahorro de honorarios legales cuantificable) |
+| **Deuda estratégica más urgente** | Definir si es "contrato SaaS" o "ERP de obra" — no ambos en el mismo pitch |

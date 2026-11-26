@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --tuvia-primary: #1E3A8A;
+    --tuvia-secondary: #10B981;
+    --tuvia-dark: #1F2937;
+    --tuvia-light: #F3F4F6;
+  }
+}
+
+/* Tiptap — editor de plantillas de contrato */
+.contract-template-rich-editor .ProseMirror {
+  outline: none;
+}
+.contract-template-rich-editor .ProseMirror p {
+  margin: 0.35em 0;
+}
+.contract-template-rich-editor .ProseMirror p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: rgb(148 163 184);
+  pointer-events: none;
+  height: 0;
+}
+.contract-template-rich-editor .ProseMirror ul,
+.contract-template-rich-editor .ProseMirror ol {
+  padding-left: 1.25rem;
+  margin: 0.35em 0;
+}

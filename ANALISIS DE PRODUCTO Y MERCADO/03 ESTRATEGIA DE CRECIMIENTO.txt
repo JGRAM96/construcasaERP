@@ -1,0 +1,278 @@
+Este análisis es puramente estratégico, basado en el producto y mercado ya analizados. Aquí el plan real:
+
+---
+
+## Go-To-Market: Tuvia — De 0 a 100 Clientes
+
+---
+
+### 1. POSICIONAMIENTO Y PROPUESTA DE VALOR
+
+#### El problema de posicionamiento actual
+
+Tuvia puede describirse como "generador de contratos", "ERP de obra", "sistema de nómina", "control de materiales" o "dashboard financiero". **Todas son correctas y todas son un error de marketing.** Un producto que lo es todo no es nada en la mente del comprador.
+
+#### Posicionamiento correcto
+
+> **"El sistema que protege a tu constructora del IMSS, los contratos y los números."**
+
+Tres miedos reales, en orden de urgencia para el dueño mexicano:
+1. **IMSS** — multa, auditoría, trabajador que demanda
+2. **Contratos** — cliente que no paga, subcontratista que desaparece, litigio sin respaldo
+3. **Números** — terminar una obra y no saber si ganaste o perdiste
+
+No vendas *features*. Vende **protección y control**.
+
+#### Propuesta de valor (versión de 10 segundos)
+
+> *"Genera contratos de obra en minutos, cierra tu nómina en un día y sabe exactamente cuánto te está costando cada proyecto — todo en un solo lugar, hecho para constructoras mexicanas."*
+
+#### Por qué funciona este framing en México
+
+- El dueño de constructora toma decisiones **por miedo a perder**, no por deseo de ganar eficiencia
+- "Hecho para constructoras mexicanas" diferencia inmediatamente de Procore, Monday y cualquier software gringo
+- La palabra "protege" activa el instinto de aversión a la pérdida que domina en este segmento
+
+---
+
+### 2. FASE 0 → 10 CLIENTES: VENTAS FUNDADOR-OPERADAS
+
+**Esta fase no se puede delegar. El fundador cierra los primeros 10 personalmente.**
+
+#### Por qué
+
+Los primeros 10 clientes no compran el producto. Compran al fundador. Necesitas feedback directo, no mediado por un vendedor. Cada conversación es investigación de mercado pagada.
+
+#### Paso 1 — Mapear el entorno inmediato (Semanas 1–2)
+
+Hacer una lista de todas las personas conocidas que:
+- Son dueños o socios de constructoras
+- Son residentes de obra con acceso al dueño
+- Son contadores que llevan a constructoras
+- Son arquitectos o ingenieros que supervisan obras para terceros
+
+**Target realista: 5–10 contactos directos o de primer grado.** Si no existen, el paso siguiente es el punto de entrada.
+
+#### Paso 2 — Entrar por el dolor de nómina, no por contratos (Semanas 2–4)
+
+El mensaje de entrada no es "tengo un software". Es:
+
+> *"¿Cuánto tiempo te lleva cerrar la nómina de tu obra cada semana? ¿Tienes los recibos de pago de todos tus trabajadores firmados?"*
+
+La respuesta "ninguna" o "no" es la apertura. El 80% de constructoras medianas en México no tiene recibos de nómina formales. Eso es riesgo IMSS latente.
+
+**No es pitch de producto. Es diagnóstico de riesgo.**
+
+#### Paso 3 — Demo en 15 minutos con resultado tangible
+
+La demo no muestra pantallas. Muestra **un PDF en manos del prospecto**.
+
+Flujo exacto de demo:
+1. Crear un proyecto ficticio (nombre de su empresa, monto real)
+2. Dar de alta 3 trabajadores con datos básicos
+3. Registrar asistencia de la semana
+4. Generar nómina → **mostrar el PDF del recibo con nombre del trabajador, firma y datos IMSS**
+5. Generar un contrato de obra en 5 minutos con sus datos reales
+
+**El prospecto debe terminar la demo con un PDF en WhatsApp.** Eso es lo que cierra. No el feature set.
+
+#### Paso 4 — Prueba de 30 días con onboarding manual
+
+Los primeros 10 clientes no hacen onboarding solos. El fundador:
+- Entra a la cuenta del cliente y configura su primera obra
+- Da de alta a sus primeros 5 trabajadores
+- Cierra la primera nómina junto con el cliente por videollamada
+- Está disponible por WhatsApp durante el primer mes
+
+Esto no es escalable. No importa. El objetivo es **que el cliente tenga éxito, no que el proceso sea eficiente**. Con 10 clientes activos y satisfechos tienes caso de estudio, testimonios y feedback de producto.
+
+#### Precio para los primeros 10
+
+Ofrecer 3 meses al precio de 1 a cambio de:
+- Una llamada de feedback mensual de 30 minutos
+- Un testimonio en video o texto si están satisfechos
+
+No regalar el producto. El cliente que no paga nada no valora nada y no termina de implementar.
+
+---
+
+### 3. FASE 10 → 100 CLIENTES: PALANCAS DE CANAL
+
+**En esta fase el fundador deja de ser el vendedor principal y construye los canales.**
+
+#### Palanca #1 — El Contador Externo (el canal más subestimado y más poderoso)
+
+Un contador externo en México atiende en promedio **15–40 empresas constructoras**. Es el asesor de confianza que el dueño llama antes de tomar cualquier decisión financiera. Si el contador dice "usa esto", el dueño lo usa.
+
+**Cómo ejecutar:**
+
+1. Identificar 20–30 despachos contables en tu ciudad objetivo que tengan constructoras como clientes (preguntar en LinkedIn, grupos de contadores, Colegio de Contadores)
+2. Ofrecerles un **programa de socios**: comisión del 15–20% mensual recurrente por cada cliente que refieran que pague por más de 3 meses
+3. Darles una cuenta gratuita para que conozcan el producto
+4. Posicionarles el mensaje correcto: *"Tuvia no hace tu trabajo de contador, te hace más fácil el trabajo porque los datos de nómina y contratos ya llegan ordenados"*
+
+**Meta realista:** 10 contadores activos como socios referidores generan 30–60 leads calificados en 90 días.
+
+#### Palanca #2 — Casos de éxito filmados (el activo más valioso que el fundador puede crear)
+
+Grabar un video de 3–5 minutos con uno de los primeros 10 clientes donde el dueño de la constructora responde tres preguntas en cámara:
+1. ¿Cómo llevabas la administración de tu obra antes?
+2. ¿Qué fue lo primero que cambiaste con Tuvia?
+3. ¿Cuánto tiempo o dinero te ha ahorrado?
+
+**Sin guión, sin producción cara. Solo un teléfono, luz natural y un dueño hablando en su propio lenguaje.**
+
+Ese video, publicado en YouTube y compartido en WhatsApp, convierte mejor que cualquier anuncio pagado en este segmento. Los dueños de constructoras se reconocen entre ellos y confían en sus pares.
+
+#### Palanca #3 — Contenido SEO/YouTube de problema específico (no de producto)
+
+Las búsquedas reales que hace este cliente en Google y YouTube son:
+
+- *"cómo hacer nómina de construcción"*
+- *"contrato de obra por administración México"*
+- *"cómo registrar trabajadores de construcción en IMSS"*
+- *"formato recibo de pago trabajadores construcción"*
+- *"cómo saber si mi obra está ganando o perdiendo dinero"*
+
+**Estrategia concreta:**
+- 1 video por semana en YouTube respondiendo una de estas búsquedas
+- El video resuelve el problema realmente (no es publicidad)
+- Al final: *"Si quieres hacer esto en 3 minutos en lugar de 3 horas, prueba Tuvia gratis 30 días"*
+
+Esto construye autoridad en el nicho, genera leads orgánicos, y educa al mercado que aún no sabe que necesita el producto.
+
+#### Palanca #4 — Presencia en grupos de constructores en Facebook y WhatsApp
+
+Grupos como "Constructores México", grupos regionales de CMIC, grupos de arquitectos e ingenieros. **No entrar a vender. Entrar a ayudar.**
+
+Responder preguntas sobre contratos, nómina, IMSS durante 4–6 semanas sin mencionar el producto. Cuando tienes reputación como el que sabe, el producto se menciona solo o alguien pregunta qué usas.
+
+#### Palanca #5 — Google Ads de alta intención (activar solo con validación de conversión)
+
+No gastar en ads hasta tener:
+- Landing page con propuesta de valor clara
+- Demo en video de menos de 3 minutos embebida en la página
+- Testimonio de al menos 1 cliente real
+- Trial de 30 días sin tarjeta de crédito
+
+Keywords exactas a comprar:
+- *"software para constructoras México"*
+- *"programa de nómina construcción"*
+- *"contrato de obra México plantilla"*
+
+Budget inicial: $5,000–$10,000 MXN/mes para prueba. Medir costo por trial activado, no por clic.
+
+---
+
+### 4. ESTRATEGIA DE VENTAS
+
+#### Directo vs. Inbound — La respuesta honesta para México
+
+Para los primeros 50 clientes: **100% ventas directas.** El inbound tarda 6–12 meses en construirse. Las ventas directas generan revenue hoy.
+
+Para 50–100 clientes: **60% directo, 40% inbound** (referidos de contadores + contenido orgánico).
+
+La venta directa en este segmento ocurre por WhatsApp y videollamada, no por email. El proceso es:
+
+```
+Primer contacto (WhatsApp) →  
+Demo 15 min (Zoom o en persona) →  
+Trial con onboarding asistido (1 semana) →  
+Primera nómina cerrada juntos (momento de activación) →  
+Conversión a pago
+```
+
+El **momento de activación** — el punto en que el cliente realmente "entiende" el valor — es cuando cierra su primera nómina semanal y descarga los PDFs de recibos para sus trabajadores. Todo el proceso de onboarding debe estar diseñado para llegar a ese momento lo más rápido posible.
+
+#### Construcción de confianza — Específico para México
+
+| Táctica | Por qué funciona |
+|---|---|
+| El PDF es el argumento de cierre | Tangible. El dueño puede sostenerlo. Lo puede mostrar a su abogado o contador |
+| Mostrar que cumple con ley federal del trabajo y IMSS | El miedo a la multa es el motivador más fuerte |
+| Decir "hecho en México" explícitamente | Diferenciación real vs. software importado que no entiende el contexto |
+| Número de WhatsApp de soporte, no solo ticket | El dueño necesita saber que hay un humano detrás |
+| Factura fiscal (CFDI) de la suscripción | El comprador B2B en México espera poder deducir el gasto |
+
+---
+
+### 5. PLAN DE CRECIMIENTO PASO A PASO
+
+#### Fase 1 — Semanas 1–8: Los primeros 5 clientes pagantes
+
+| Acción | Detalle |
+|---|---|
+| Semana 1–2 | Mapear red personal. Identificar 10 prospectos de primer grado |
+| Semana 2–3 | Hacer 10 demos. Objetivo: 5 trials activos |
+| Semana 3–6 | Onboarding blanco con cada uno. Estar disponible en WhatsApp |
+| Semana 6–8 | Primer cierre de nómina juntos. Solicitar testimonio a los que siguieron |
+| Resultado esperado | 3–5 clientes pagantes, 2–3 testimonios, lista de mejoras de producto |
+
+#### Fase 2 — Mes 2–4: Escalar a 10 clientes
+
+| Acción | Detalle |
+|---|---|
+| Mes 2 | Identificar y contactar 10 contadores con clientes en construcción |
+| Mes 2–3 | Publicar primer caso de éxito en video en YouTube y compartir por WhatsApp |
+| Mes 3 | Activar 2–3 contadores como socios referidores |
+| Mes 3–4 | Primeros referidos de contadores entran como clientes |
+| Resultado esperado | 10 clientes pagantes, 2 contadores activos como canal |
+
+#### Fase 3 — Mes 4–9: Escalar a 50 clientes
+
+| Acción | Detalle |
+|---|---|
+| Mes 4 | Contratar un primer vendedor (idealmente alguien con contactos en construcción, no un vendedor de software genérico) |
+| Mes 4–6 | Publicar 1 video YouTube por semana. Construir biblioteca de contenido |
+| Mes 5 | Activar Google Ads con presupuesto controlado |
+| Mes 5–7 | Escalar red de contadores a 10–15 socios activos |
+| Mes 6 | Primer evento presencial: desayuno para 20 dueños de constructoras (sponsor o alianza con ferretería/proveedor de materiales) |
+| Resultado esperado | 50 clientes pagantes, $75K–$125K MXN MRR, proceso de ventas documentado |
+
+#### Fase 4 — Mes 9–15: Escalar a 100 clientes
+
+| Acción | Detalle |
+|---|---|
+| Mes 9 | Abrir segunda ciudad objetivo (basado en densidad de constructoras medianas: CDMX, Monterrey, Guadalajara, Querétaro) |
+| Mes 9–12 | Inbound empieza a contribuir (SEO + referidos) |
+| Mes 10 | Lanzar plan ENTERPRISE con onboarding dedicado para constructoras de 50+ trabajadores |
+| Mes 12 | Primeras renovaciones anuales — métrica crítica de salud del negocio |
+| Resultado esperado | 100 clientes pagantes, $150K–$300K MXN MRR, tasa de churn <5% mensual |
+
+---
+
+### 6. MAYOR RIESGO PARA EL CRECIMIENTO
+
+> **El síndrome del "lo empiezo el próximo mes".**
+
+La construcción en México opera en ciclos de obra. El dueño siempre está "en el arranque de una obra" o "terminando la obra anterior". Nunca es buen momento para implementar un sistema nuevo. Este es el asesino silencioso del pipeline.
+
+**Cómo neutralizarlo:**
+
+1. **Urgencia basada en riesgo real, no en descuento:** *"La próxima inspección del IMSS puede costarte $30,000 MXN si no tienes los recibos de nómina en orden. ¿Cuándo empieza tu próxima nómina?"*
+2. **Onboarding que no requiere que el cliente aprenda:** El fundador/vendedor configura la primera obra por ellos. El cliente solo tiene que existir.
+3. **Primer resultado en 48 horas:** Si el cliente no cierra una nómina o genera un contrato en los primeros 2 días del trial, la probabilidad de conversión cae a casi cero.
+
+---
+
+### 7. PUNTO DE APALANCAMIENTO CLAVE
+
+> **Los contadores son el canal de distribución más eficiente que existe para este producto en México.**
+
+Un solo contador activo como socio referidor puede generar entre 3 y 8 clientes por año con cero costo de marketing. Son la figura de confianza a la que el dueño de constructora ya escucha. Ya tienen la relación. Solo necesitan un argumento simple para recomendar Tuvia:
+
+*"Esto me llega más ordenado a mí y te cuesta menos a ti que lo que pagas de horas de asesoría."*
+
+**Construir un programa de socios contadores robusto antes de gastar un solo peso en publicidad pagada es la decisión estratégica más importante de los primeros 6 meses.**
+
+---
+
+**Resumen ejecutivo:**
+
+| Métrica | Meta 6 meses | Meta 12 meses |
+|---|---|---|
+| Clientes pagantes | 30–50 | 100 |
+| MRR | $60K–$100K MXN | $200K–$300K MXN |
+| Canal principal | Ventas directas + contadores | Contadores + inbound |
+| Churn objetivo | <8% mensual | <4% mensual |
+| CAC objetivo | <$2,000 MXN | <$1,500 MXN |

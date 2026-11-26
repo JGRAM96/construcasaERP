@@ -1,0 +1,83 @@
+
+
+DATABASE_URL=postgresql://postgres:Rapenmisvenas96.@db.ixqtumpvoxhlzlbxxjmt.supabase.co:5432/postgres
+DIRECT_DATABASE_URL=postgresql://postgres.ixqtumpvoxhlzlbxxjmt:Rapenmisvenas96.@aws-1-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_m3ztxnH9beAPzcP3FzOObQ_NFMPHZRW
+SUPABASE_URL=https://ixqtumpvoxhlzlbxxjmt.supabase.co
+
+# =========================
+# DATABASE (SUPABASE)
+# =========================
+
+DATABASE_URL="postgresql://postgres.ixqtumpvoxhlzlbxxjmt:[PASSWORD]@aws-1-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+
+DIRECT_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.ixqtumpvoxhlzlbxxjmt.supabase.co:5432/postgres"
+
+# =========================
+# SUPABASE
+# =========================
+
+SUPABASE_URL="https://ixqtumpvoxhlzlbxxjmt.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="sb_secret_..."
+
+# =========================
+# SERVER
+# =========================
+
+PORT=3000
+NODE_ENV=development
+
+# =========================
+# OPTIONAL (FUTURO)
+# =========================
+
+OPENAI_API_KEY=""
+JWT_SECRET="dev_secret_change_later"
+
+TERMNAL PARA ACTUALIZAR PRISMA CORRECTAMENTE
+$env:DATABASE_URL="postgresql://postgres.ixqtumpvoxhlzlbxxjmt:Rapenmisvenas96.@aws-1-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+$env:DIRECT_URL=$env:DATABASE_URL
+
+--------------------------------------------------
+
+
+enbackend
+
+# Database
+# Runtime: Supabase pooler (port 6543) - used by the app at runtime
+DATABASE_URL="postgresql://postgres.ixqtumpvoxhlzlbxxjmt:Rapenmisvenas96.@aws-1-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+
+# Migrations: Supabase direct connection (port 5432) - used by Prisma migrate
+# Required because the pooler does not support schema changes
+DIRECT_DATABASE_URL="postgresql://postgres:Rapenmisvenas96.@db.ixqtumpvoxhlzlbxxjmt.supabase.co:5432/postgres"
+
+# Supabase Auth (validación JWT en el backend)
+SUPABASE_URL="https://ixqtumpvoxhlzlbxxjmt.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="sb_secret_m3ztxnH9beAPzcP3FzOObQ_NFMPHZRW"
+
+# Recibos de nómina: bucket de Storage (por defecto igual que contratos: "contracts")
+# PAYROLL_RECEIPTS_BUCKET="contracts"
+# Recibos de pago de subcontratos (por defecto mismo bucket)
+# SUBCONTRACT_RECEIPTS_BUCKET="contracts"
+
+# OpenAI (solo para mejora de redacción)
+OPENAI_API_KEY="sk-..."
+
+# Server
+PORT=3000
+NODE_ENV=development
+
+# Stripe (Checkout / suscripciones)
+STRIPE_SECRET_KEY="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"
+# Webhook: firma de eventos (Dashboard → Developers → Webhooks → Signing secret)
+STRIPE_WEBHOOK_SECRET="whsec_UPeciCysdInTieMQpng6dHsVchOtb9vw"
+# Mapeo price_id → plan (PRO / ENTERPRISE) en webhooks
+# NEXT_PUBLIC_STRIPE_PRICE_BASIC="price_1TDtE8CFAbHM31go97OgQ1Np"
+# NEXT_PUBLIC_STRIPE_PRICE_PRO="price_1TDtEbCFAbHM31goFwEN11p4"
+# NEXT_PUBLIC_STRIPE_PRICE_ENTERPRISE="price_1TDtF7CFAbHM31goyfGI0w2T"
+# URL pública del frontend (redirects success/cancel de Checkout)
+FRONTEND_URL="https://tuvia.onrender.com"
+
+
+
+

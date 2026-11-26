@@ -29,6 +29,7 @@ import { useNormalizedAppPath, usePrefixedHref } from "@/hooks/usePrefixedHref";
 import { usePermissions, type AtomicPermissionFlags } from "@/hooks/useUserRole";
 import { useProjectsListQuery } from "@/hooks/apiQueries";
 import { clearPersistedQueryClient } from "@/lib/rqPersistence";
+import { PAYROLL_ENABLED } from "@/lib/internalMode";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -39,6 +40,7 @@ const CONFIG_INVITATIONS_ITEM: NavItem = {
 };
 
 function payrollCanOperate(p: AtomicPermissionFlags): boolean {
+  if (!PAYROLL_ENABLED) return false;
   return p.canCreate || p.canEdit || p.canDelete;
 }
 

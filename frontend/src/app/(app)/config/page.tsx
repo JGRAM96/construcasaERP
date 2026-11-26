@@ -10,6 +10,7 @@ import { CardContainer } from "@/components/ui/CardContainer";
 import { isAccountAdminRole, usePermissions } from "@/hooks/useUserRole";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { FormField } from "@/components/ui/FormField";
+import { INTERNAL_MODE } from "@/lib/internalMode";
 
 interface Organization {
   id: string;
@@ -189,7 +190,7 @@ export default function ConfigPage() {
 
       {organizations.length > 0 ? (
         <>
-        {isOwner && p.organization.canEdit && (
+        {!INTERNAL_MODE && isOwner && p.organization.canEdit && (
           <CardContainer>
             <AppLink
               href="/config/billing"

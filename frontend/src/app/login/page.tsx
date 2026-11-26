@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { createClient } from "@/lib/supabaseClient";
 import { log, warn, error as logError } from "@/lib/logger";
 import { persistInviteTokenFromNextParam } from "@/lib/pendingInviteToken";
+import { INTERNAL_MODE } from "@/lib/internalMode";
 
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
@@ -86,10 +87,12 @@ function LoginForm() {
     <div className="min-h-screen bg-tuvia-light flex flex-col">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo variant="navbar" href="/" />
-          <Link href={registerHref} className="text-sm font-medium text-tuvia-dark/70 hover:text-tuvia-dark">
-            Crear cuenta
-          </Link>
+          <Logo variant="navbar" href="/login" />
+          {!INTERNAL_MODE ? (
+            <Link href={registerHref} className="text-sm font-medium text-tuvia-dark/70 hover:text-tuvia-dark">
+              Crear cuenta
+            </Link>
+          ) : null}
         </div>
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
@@ -152,12 +155,18 @@ function LoginForm() {
                 {loading ? "Iniciando sesión…" : "Iniciar sesión"}
               </button>
             </form>
-            <p className="mt-6 text-center text-sm text-tuvia-dark/70">
-              ¿No tienes cuenta?{" "}
-              <Link href={registerHref} className="font-medium text-tuvia-primary hover:text-tuvia-primary/80">
-                Crear cuenta
-              </Link>
-            </p>
+            {INTERNAL_MODE ? (
+              <p className="mt-6 text-center text-sm text-tuvia-dark/70">
+                Acceso solo por invitación de Construcasa.
+              </p>
+            ) : (
+              <p className="mt-6 text-center text-sm text-tuvia-dark/70">
+                ¿No tienes cuenta?{" "}
+                <Link href={registerHref} className="font-medium text-tuvia-primary hover:text-tuvia-primary/80">
+                  Crear cuenta
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </main>

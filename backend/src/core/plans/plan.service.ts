@@ -7,6 +7,7 @@
 
 import { OrganizationPlanType } from '@prisma/client';
 import { prisma } from '../db/prisma';
+import { INTERNAL_MODE } from '../config/internalMode';
 
 export type PlanDefinition = {
   maxProjects: number;
@@ -88,7 +89,21 @@ export function parseOrganizationPlanType(
   return OrganizationPlanType.BASIC;
 }
 
+/** Modo interno: sin límites comerciales, todos los módulos disponibles. */
+const INTERNAL_PLAN_DEFINITION: PlanDefinition = {
+  maxProjects: 9999,
+  maxWorkers: 99999,
+  maxUsers: 9999,
+  maxOwnedOrganizations: 1,
+  financialAccess: true,
+  subcontractAccess: true,
+  globalDashboard: true,
+  contractGeneration: true,
+  alerts: true,
+};
+
 export function getPlanDefinition(plan: OrganizationPlanType): PlanDefinition {
+  if (INTERNAL_MODE) return INTERNAL_PLAN_DEFINITION;
   return ORGANIZATION_PLAN_DEFINITIONS[plan] ?? ORGANIZATION_PLAN_DEFINITIONS[OrganizationPlanType.BASIC];
 }
 

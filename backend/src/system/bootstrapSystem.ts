@@ -7,6 +7,7 @@ import { prisma } from "../core/db/prisma";
 import { devVerbose, logAppError, logStartupInfo } from "../core/logging/logger";
 import { checkDatabaseSchema } from "../bootstrap/checkSchema";
 import { runSystemRawQueryAsync } from "../core/db/rawSqlScope";
+import { INTERNAL_MODE } from "../core/config/internalMode";
 
 const STRIPE_PRICE_ENV_KEYS = [
   "STRIPE_PRICE_BASIC",
@@ -21,6 +22,7 @@ const STRIPE_PRICE_YEARLY_ENV_KEYS = [
 ] as const;
 
 function warnMissingStripePriceIds(): void {
+  if (INTERNAL_MODE) return;
   for (const key of STRIPE_PRICE_ENV_KEYS) {
     const v = process.env[key]?.trim();
     if (!v) {

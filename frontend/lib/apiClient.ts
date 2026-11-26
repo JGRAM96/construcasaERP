@@ -16,8 +16,9 @@ import {
   type PlanFeatureLockedEventDetail,
 } from "@/lib/planUpgradeError";
 import { resolveDemoApi } from "@/demo-data/demoApiHandlers";
+import { resolveApiUrl } from "@/lib/internalMode";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+const API_URL = resolveApiUrl();
 
 function isDemoClient(): boolean {
   return (

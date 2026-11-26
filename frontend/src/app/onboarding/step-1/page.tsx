@@ -10,6 +10,7 @@ import {
   readDemoContextForActivation,
   resolvePostDemoOnboardingPath,
 } from "@/lib/tuviaDemoContext";
+import { INTERNAL_MODE } from "@/lib/internalMode";
 
 type MeOrg = {
   id: string;
@@ -68,7 +69,7 @@ export default function OnboardingStep1Page() {
             router
           );
           if (!redirected) {
-            router.replace("/onboarding/choose-plan");
+            router.replace(INTERNAL_MODE ? "/dashboard" : "/onboarding/choose-plan");
           }
           setLoading(false);
           return;
@@ -142,7 +143,7 @@ export default function OnboardingStep1Page() {
         router
       );
       if (!redirected) {
-        router.push("/onboarding/choose-plan");
+        router.push(INTERNAL_MODE ? "/dashboard" : "/onboarding/choose-plan");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar");

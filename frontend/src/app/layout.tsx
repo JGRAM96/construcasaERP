@@ -47,12 +47,9 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [SITE_IMAGE],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
   manifest: "/manifest.json",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Tuvia" },
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Construcasa" },
 };
 
 export const viewport = {

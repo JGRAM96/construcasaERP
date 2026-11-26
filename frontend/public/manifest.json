@@ -1,7 +1,7 @@
 {
-  "name": "TUVIA - Constructor de Contratos",
-  "short_name": "TUVIA",
-  "description": "App de obra para personal, asistencia y pedidos",
+  "name": "Construcasa Obras",
+  "short_name": "Construcasa",
+  "description": "Control interno de obras de Construcasa Arquitectos",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#f8fafc",

@@ -13,6 +13,7 @@
  */
 
 import { Request, Response, NextFunction } from "express";
+import { INTERNAL_MODE } from "../config/internalMode";
 
 const STRIPE_FULL_ACCESS = ["active", "trialing"] as const;
 
@@ -107,6 +108,7 @@ function hasStripeLinkedSubscription(
 export function hasSubscriptionAccess(
   ctx: NonNullable<Request["organizationPlanContext"]>
 ): boolean {
+  if (INTERNAL_MODE) return true;
   const now = new Date();
   if (hasStripeLinkedSubscription(ctx)) {
     const status = normalizeStripeStatus(ctx.subscriptionStatus);

@@ -9,8 +9,10 @@ import {
 } from "@/lib/orgGate";
 import { isAccountAdminRole } from "@/lib/accountRole";
 import { devLog, edgeErrorLog } from "./lib/devLog";
+import { INTERNAL_MODE, PAYROLL_ENABLED } from "@/lib/internalMode";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+const API_URL =
+  process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 type OrgFromApi = {
   id: string;
@@ -32,6 +34,24 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/auth")) return true;
   /** Rutas demo con prefijo real: /demo y /demo/* (no /demo-access). */
   if (pathname === "/demo" || pathname.startsWith("/demo/")) return true;
+  return false;
+}
+
+/** Rutas comerciales que no existen en la versión interna. */
+function isInternalBlockedPath(pathname: string): boolean {
+  if (pathname === "/" || pathname === "/register") return true;
+  if (pathname === "/demo-access" || pathname === "/demo" || pathname.startsWith("/demo/")) return true;
+  if (pathname.startsWith("/billing")) return true;
+  if (pathname.startsWith("/config/billing")) return true;
+  if (pathname.startsWith("/onboarding/choose-plan")) return true;
+  if (
+    pathname.startsWith("/nomina-construccion") ||
+    pathname.startsWith("/control-costos-obra") ||
+    pathname.startsWith("/plantilla-control-obra") ||
+    pathname.startsWith("/software-control-obra")
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -166,7 +186,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  devLog("[middleware] API_URL:", process.env.NEXT_PUBLIC_API_URL);
+  devLog("[middleware] API_URL:", API_URL);
+
+  /** Construcasa ERP: sin landing, registro, demo ni facturación. */
+  if (INTERNAL_MODE && isInternalBlockedPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (!PAYROLL_ENABLED && pathname.startsWith("/payroll")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   let supabaseResponse = NextResponse.next({ request });
 
@@ -279,7 +313,8 @@ export async function middleware(request: NextRequest) {
   const cacheAllowsApp =
     cached &&
     cached.onboardingCompleted &&
-    (ALLOWED_SUB.includes(cached.subscriptionStatus ?? "") ||
+    (INTERNAL_MODE ||
+      ALLOWED_SUB.includes(cached.subscriptionStatus ?? "") ||
       cached.trialNotExpired === true);
   if (cacheAllowsApp) {
     devLog("[middleware] org gate cache hit, skip fetch");
@@ -375,7 +410,7 @@ export async function middleware(request: NextRequest) {
   const organizationId = org.id;
 
   const trialNotExpired = isTrialNotExpired(org.trialEndsAt);
-  const hasAccess = subOk || trialNotExpired;
+  const hasAccess = INTERNAL_MODE || subOk || trialNotExpired;
 
   if (!hasAccess) {
     devLog(

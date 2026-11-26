@@ -22,6 +22,7 @@ import { AppToastProvider } from "@/components/ui/AppToastProvider";
 import { AppQueryProvider } from "@/components/providers/AppQueryProvider";
 import { clearPersistedQueryClient } from "@/lib/rqPersistence";
 import { useNormalizedAppPath } from "@/hooks/usePrefixedHref";
+import { INTERNAL_MODE } from "@/lib/internalMode";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -189,20 +190,24 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <Topbar title={title} onMenuClick={() => setSidebarOpen(true)} />
         {showWelcomeSeedNotice ? <WelcomeSeedNoticeBanner /> : null}
-        <TrialBanner
-          trialEndsAt={activeOrg?.trialEndsAt ?? null}
-          subscriptionStatus={activeOrg?.subscriptionStatus ?? null}
-          canSeeSubscriptionBillingUi={canSeeSubscriptionBillingUi}
-        />
-        <AutomationBanners />
-        <SubscriptionReadOnlyBanner />
+        {!INTERNAL_MODE ? (
+          <>
+            <TrialBanner
+              trialEndsAt={activeOrg?.trialEndsAt ?? null}
+              subscriptionStatus={activeOrg?.subscriptionStatus ?? null}
+              canSeeSubscriptionBillingUi={canSeeSubscriptionBillingUi}
+            />
+            <AutomationBanners />
+            <SubscriptionReadOnlyBanner />
+          </>
+        ) : null}
         <main className="flex-1 overflow-auto p-4 sm:p-6">
           {!isDemoRoute ? <OnboardingChecklist /> : null}
           {isDemoRoute ? <DemoSelfServiceDisclaimer /> : null}
           {isDemoRoute ? <DemoRouteConversionCopy /> : null}
           {children}
         </main>
-        <PlanUpgradeModalHost />
+        {!INTERNAL_MODE ? <PlanUpgradeModalHost /> : null}
         <PlanFeatureLockedToastHost />
         {!isDemoRoute ? <ReportProblemFab /> : null}
         <OfflineSyncIndicator />

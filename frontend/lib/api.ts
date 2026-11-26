@@ -4,9 +4,9 @@
  */
 
 import { createClient } from "@/lib/supabaseClient";
+import { resolveApiUrl } from "@/lib/internalMode";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+export const API_URL = resolveApiUrl();
 
 async function getAuthHeaders(init?: RequestInit): Promise<HeadersInit> {
   const supabase = createClient();

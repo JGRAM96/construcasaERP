@@ -1,3 +1,5 @@
+import { INTERNAL_MODE } from "@/lib/internalMode";
+
 /**
  * Alineado con backend `ensureActiveSubscription` / `subscriptionAllowsWrites`.
  */
@@ -12,6 +14,7 @@ export type OrgSubscriptionFields = {
 export function subscriptionAllowsWrites(
   org: OrgSubscriptionFields | null | undefined
 ): boolean {
+  if (INTERNAL_MODE) return true;
   if (!org) return false;
   const raw = org.subscriptionStatus;
   const st = raw != null ? String(raw).trim() : "";

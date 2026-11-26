@@ -41,12 +41,8 @@ import { suppliersRouter } from "./modules/suppliers/suppliers.routes";
 import { supplierPaymentsRouter } from "./modules/suppliers/supplierPayments.routes";
 import { storageRouter } from "./modules/storage/storage.routes";
 import { exportRoutes } from "./modules/export/export.routes";
-import { billingRoutes } from "./modules/billing/billing.routes";
-import { stripeWebhookHandler } from "./modules/billing/stripe.webhook";
 import { feedbackRoutes } from "./modules/feedback/feedback.routes";
-import { demoRequestRoutes } from "./modules/demoRequest/demoRequest.routes";
-import { postTrialEmailsCronHandler } from "./modules/internal/cron/trialEmails.cron";
-import { postUsageRiskCronHandler } from "./modules/internal/cron/usageRisk.cron";
+import { PAYROLL_ENABLED } from "./core/config/internalMode";
 import { authenticateUser } from "./core/auth/auth.middleware";
 import { requirePlatformAdmin } from "./core/admin/requirePlatformAdmin";
 import { adminRoutes } from "./modules/admin/admin.routes";
@@ -79,24 +75,11 @@ export function createApp(): express.Application {
   app.use(cors(corsOptions));
   app.options("*", cors(corsOptions));
 
-  app.post(
-    "/billing/webhook",
-    express.raw({ type: "application/json" }),
-    stripeWebhookHandler
-  );
-
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ limit: "10mb", extended: true }));
 
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "constructor-contratos-obra" });
-  });
-
-  app.post("/internal/cron/trial-emails", (req, res) => {
-    void postTrialEmailsCronHandler(req, res);
-  });
-  app.post("/internal/cron/usage-risk", (req, res) => {
-    void postUsageRiskCronHandler(req, res);
+    res.json({ status: "ok", service: "construcasa-erp" });
   });
 
   app.use("/contracts", contractRoutes);
@@ -109,12 +92,12 @@ export function createApp(): express.Application {
   app.use("/projects", projectWorkersRouter);
   app.use("/projects", projectOrdersRouter);
   app.use("/projects", projectAttendanceRouter);
-  app.use("/projects", projectPayrollRouter);
+  if (PAYROLL_ENABLED) app.use("/projects", projectPayrollRouter);
   app.use("/projects", projectSubcontractsRouter);
   app.use("/subcontracts", subcontractsRouter);
   app.use("/workers", workersRouter);
   app.use("/orders", ordersRouter);
-  app.use("/payroll", payrollRouter);
+  if (PAYROLL_ENABLED) app.use("/payroll", payrollRouter);
   app.use("/reports", reportsRoutes);
   app.use("/organizations", organizationRoutes);
   app.use("/organization", invitationsRouter);
@@ -126,10 +109,8 @@ export function createApp(): express.Application {
   app.use("/supplier-payments", supplierPaymentsRouter);
   app.use("/storage", storageRouter);
   app.use("/export", exportRoutes);
-  app.use("/billing", billingRoutes);
   app.use("/admin", authenticateUser, requirePlatformAdmin, adminRoutes);
   app.use("/feedback", feedbackRoutes);
-  app.use("/demo-request", demoRequestRoutes);
 
   app.use(apiErrorHandler);
 

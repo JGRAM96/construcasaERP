@@ -21,7 +21,10 @@ if ! command -v docker >/dev/null; then
 fi
 
 # 3) Firewall: solo SSH. La app entra por el túnel de Cloudflare, sin puertos abiertos.
-if command -v ufw >/dev/null; then
+#    En Oracle Cloud la imagen ya trae reglas de iptables propias: no se toca.
+if [ -f /etc/iptables/rules.v4 ]; then
+  echo "Firewall de la imagen (Oracle) detectado: se deja como está."
+elif command -v ufw >/dev/null; then
   ufw allow OpenSSH >/dev/null; ufw --force enable >/dev/null
 fi
 

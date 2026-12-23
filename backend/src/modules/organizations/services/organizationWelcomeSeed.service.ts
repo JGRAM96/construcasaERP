@@ -4,6 +4,7 @@
  */
 
 import { Decimal } from "@prisma/client/runtime/library";
+import { INTERNAL_MODE } from "../../../core/config/internalMode";
 import { prisma } from "../../../core/db/prisma";
 import { runWithBypassOrganizationScope } from "../../../core/db/organizationContext";
 import {
@@ -24,6 +25,8 @@ function mondayWeekStartKey(reference = new Date()): string {
 export async function seedOrganizationWelcomeData(
   organizationId: string
 ): Promise<void> {
+  /** ERP interno: la empresa real empieza sin obra, trabajadores ni nómina de ejemplo. */
+  if (INTERNAL_MODE) return;
   await runWithBypassOrganizationScope(async () => {
     const existing = await prisma.project.findFirst({
       where: { organizationId, isDemoSeed: true },

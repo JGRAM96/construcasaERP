@@ -37,6 +37,13 @@ jobs:
       - run: npx prisma generate
       - run: npx tsc --noEmit
       - run: npx jest --ci
+      - name: Recorrido real (primer ingreso, pedido, compra, factura, puestos)
+        env:
+          DATA_DIR: ${{ github.workspace }}/data
+        run: |
+          npx prisma migrate deploy
+          npx tsc
+          node tests/e2e/flujo.mjs
 
   frontend:
     runs-on: ubuntu-24.04

@@ -23,7 +23,7 @@ type Worker = {
   id: string;
   name: string;
   position: string;
-  weeklySalary: number | string;
+  weeklySalary?: number | string;
   nss?: string | null;
   documents?: WorkerDocument[];
 };
@@ -44,6 +44,9 @@ export default function ProjectWorkersPage() {
   const { permissions: p, loading: roleLoading } = usePermissions();
   const canMutateWorkers =
     p.workers.canCreate || p.workers.canEdit || p.workers.canDelete;
+  /** Sueldo, NSS y documentos: la API no los envía sin este permiso. */
+  const canViewPrivate = p.worker_documents.canView;
+  const canEditPrivate = canViewPrivate && p.worker_documents.canEdit;
   const canAccessWorkers = p.workers.canView || canMutateWorkers;
   const opts = useMemo(() => getApiOptions(organizationId), [organizationId]);
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -328,10 +331,16 @@ export default function ProjectWorkersPage() {
               <tr className="border-b border-slate-200 bg-slate-50/80">
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">Nombre</th>
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">Puesto</th>
+                {canViewPrivate && (
+                  <>
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">Salario</th>
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">NSS</th>
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">Documentos</th>
+                  </>
+                )}
+                {p.contracts.canView && (
                 <th className="text-left py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider">Contratos</th>
+                )}
                 {canMutateWorkers && <th className="text-right py-3 px-3 text-xs font-semibold text-tuvia-dark/80 uppercase tracking-wider min-w-[180px]">Acciones</th>}
               </tr>
             </thead>
@@ -365,6 +374,8 @@ export default function ProjectWorkersPage() {
                         placeholder="Puesto"
                       />
                     </td>
+                    {canViewPrivate && (
+                      <>
                     <td className="py-2 px-3">
                       <input
                         type="number"
@@ -372,10 +383,10 @@ export default function ProjectWorkersPage() {
                         min="0"
                         value={getCellValue(w, "weeklySalary")}
                         onChange={(e) => handleGridChange(w, "weeklySalary", e.target.value)}
-                        disabled={!canMutateWorkers}
+                        disabled={!canEditPrivate}
                         className={`w-full min-w-[90px] rounded border px-2 py-1.5 text-sm bg-transparent ${
                           isDirty("weeklySalary") ? "border-amber-400 bg-amber-50/50" : "border-transparent hover:border-slate-200"
-                        } ${!canMutateWorkers ? "cursor-default" : ""}`}
+                        } ${!canEditPrivate ? "cursor-default" : ""}`}
                         placeholder="0"
                       />
                     </td>
@@ -384,10 +395,10 @@ export default function ProjectWorkersPage() {
                         type="text"
                         value={getCellValue(w, "nss")}
                         onChange={(e) => handleGridChange(w, "nss", e.target.value)}
-                        disabled={!canMutateWorkers}
+                        disabled={!canEditPrivate}
                         className={`w-full min-w-[100px] rounded border px-2 py-1.5 text-sm bg-transparent ${
                           isDirty("nss") ? "border-amber-400 bg-amber-50/50" : "border-transparent hover:border-slate-200"
-                        } ${!canMutateWorkers ? "cursor-default" : ""}`}
+                        } ${!canEditPrivate ? "cursor-default" : ""}`}
                         placeholder="NSS"
                       />
                     </td>
@@ -401,11 +412,15 @@ export default function ProjectWorkersPage() {
                         <span className="text-tuvia-dark/70">{docsCount(w)}/{DOC_TYPES.length}</span>
                       </span>
                     </td>
+                      </>
+                    )}
+                    {p.contracts.canView && (
                     <td className="py-2 px-3">
                       <AppLink href={`/workers/${w.id}`} className="text-tuvia-primary hover:underline text-sm font-medium">
                         Ver contratos
                       </AppLink>
                     </td>
+                    )}
                     {canMutateWorkers && (
                       <td className="py-2 px-3 text-right">
                         <div className="flex justify-end items-center gap-2 flex-wrap">
@@ -469,7 +484,8 @@ export default function ProjectWorkersPage() {
                 >
                   <option value="">Seleccionar…</option>
                   {availableWorkers.map((w) => (
-                    <option key={w.id} value={w.id}>{w.name} – {w.position} ({formatMoney(w.weeklySalary)})</option>
+                    <option key={w.id} value={w.id}>{w.name} – {w.position}
+                      {w.weeklySalary != null && ` (${formatMoney(w.weeklySalary)})`}</option>
                   ))}
                 </select>
                 {availableWorkers.length === 0 && <p className="text-xs text-slate-500 mt-1">No hay trabajadores disponibles para asignar.</p>}

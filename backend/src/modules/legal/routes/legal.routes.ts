@@ -9,6 +9,7 @@ import { attachOrganizationId } from '../../../core/organizations/organization.m
 import { ensureOrganizationPlan } from '../../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../../core/plans/ensureActiveSubscription';
 import { planGuardContracts } from '../../../core/plans/planGuard';
+import { requirePermission } from '../../../core/middleware/requirePermission';
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardContracts,
+  requirePermission('contracts', 'canView'),
   getLegalOptions
 );
 
@@ -38,6 +40,7 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('contracts', 'canView'),
   getLegalVariables
 );
 

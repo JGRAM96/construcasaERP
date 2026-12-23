@@ -25,6 +25,7 @@ import {
   deleteProjectHandler,
 } from './projects.controller';
 import { exportProjectSummary } from '../../projects/exportSummary.controller';
+import { hideProjectAmounts, PROJECT_AMOUNT_FIELDS, rejectFieldsWithout } from '../../../core/middleware/fieldPermission';
 
 const router = Router();
 
@@ -34,6 +35,8 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('projects', 'canView'),
+  hideProjectAmounts,
   listProjects
 );
 // RBAC test integration
@@ -45,6 +48,7 @@ router.post(
   ensureActiveSubscription,
   planGuardProjectCapacity,
   requirePermission('projects', 'canCreate'),
+  hideProjectAmounts,
   createProjectHandler
 );
 router.get(
@@ -54,6 +58,7 @@ router.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardFinancialAccess,
+  requirePermission('financial', 'canView'),
   getProjectCosts
 );
 router.get(
@@ -63,6 +68,7 @@ router.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardFinancialAccess,
+  requirePermission('financial', 'canView'),
   getFinancialMovementsHandler
 );
 router.get(
@@ -72,6 +78,7 @@ router.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardFinancialAccess,
+  requirePermission('financial', 'canView'),
   getCostHistoryHandler
 );
 router.post(
@@ -90,6 +97,7 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('reports', 'canView'),
   exportProjectSummary
 );
 router.get(
@@ -98,6 +106,8 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('projects', 'canView'),
+  hideProjectAmounts,
   getProject
 );
 router.patch(
@@ -107,6 +117,8 @@ router.patch(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('projects', 'canEdit'),
+  rejectFieldsWithout('financial', 'canView', PROJECT_AMOUNT_FIELDS),
+  hideProjectAmounts,
   patchProject
 );
 router.delete(

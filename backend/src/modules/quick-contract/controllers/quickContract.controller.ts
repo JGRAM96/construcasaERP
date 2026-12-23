@@ -8,7 +8,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../../core/db/prisma';
 import { quickContractService } from '../services/quickContract.service';
 import { pdfService } from '../../pdf/services/pdf.service';
-import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
+import { saveContractWithFolio } from '../../contracts/services/contracts.service';
 import { devVerbose, logAppError } from '../../../core/logging/logger';
 
 function getReadableErrorMessage(error: unknown): string {
@@ -19,23 +19,6 @@ function getReadableErrorMessage(error: unknown): string {
 
 function buildQuickComparableData(formData: Record<string, string>): string {
   return JSON.stringify(formData);
-}
-
-async function generateContractId(organizationId: string): Promise<string> {
-  const year = new Date().getFullYear();
-  const prefix = `CO-${year}-`;
-  const existing = await prisma.contract.findMany({
-    where: {
-      contractId: { startsWith: prefix },
-      organizationId,
-    },
-    select: { contractId: true },
-  });
-  const numbers = existing
-    .map((c) => parseInt(c.contractId.replace(prefix, ''), 10))
-    .filter((n) => !isNaN(n));
-  const nextNum = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
-  return `${prefix}${String(nextNum).padStart(4, '0')}`;
 }
 
 /**
@@ -148,21 +131,7 @@ export async function generateQuickContract(
       quickData
     );
 
-    const contractId = await generateContractId(organizationId);
-
     const pdfBuffer = await pdfService.generateFromHtml(contractText);
-
-    const storagePath = `${organizationId}/${contractId}.pdf`;
-    const { error: uploadError } = await saveFile('contracts', storagePath, pdfBuffer, {
-      upsert: true,
-    });
-
-    if (uploadError) {
-      logAppError('QuickContract.storageUpload', new Error(uploadError.message));
-      throw new Error(`Error al subir PDF: ${uploadError.message}`);
-    }
-
-    const storageUrl = buildStoredUrl('contracts', storagePath);
 
     await prisma.user.upsert({
       where: { id: userId },
@@ -173,16 +142,22 @@ export async function generateQuickContract(
       update: { email: req.user!.email ?? '' },
     });
 
-    await prisma.contract.create({
-      data: {
-        contractId,
-        contractType: 'quick_contract',
-        formData: quickData as object,
-        contractText,
-        pdfPath: storageUrl,
-        userId,
-        organizationId,
-      },
+    const { contractId } = await saveContractWithFolio({
+      organizationId,
+      pathPrefix: organizationId,
+      pdfBuffer,
+      persist: (contractId, storageUrl) =>
+        prisma.contract.create({
+          data: {
+            contractId,
+            contractType: 'quick_contract',
+            formData: quickData as object,
+            contractText,
+            pdfPath: storageUrl,
+            userId,
+            organizationId,
+          },
+        }),
     });
 
     res.setHeader('Content-Type', 'application/pdf');

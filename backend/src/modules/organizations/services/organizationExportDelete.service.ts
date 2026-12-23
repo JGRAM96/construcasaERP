@@ -5,7 +5,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
 import { runWithBypassOrganizationScope } from '../../../core/db/organizationContext';
-import { removeOrganizationTree } from '../../../core/storage/localStorage.service';
+import { moveOrganizationTreeToTrash } from '../../../core/storage/localStorage.service';
 
 const CONTRACTS_BUCKET = 'contracts';
 
@@ -103,13 +103,13 @@ export function serializeExportPayload(payload: Awaited<ReturnType<typeof buildO
 }
 
 /**
- * Elimina los archivos de la organización: su carpeta raíz, recibos de nómina y de subcontrato.
- * Un fallo se registra y no interrumpe el borrado de la organización.
+ * Aparta los archivos de una organización ya borrada de la base (van a la papelera, no se destruyen).
+ * Un fallo se registra: la base ya se borró y los archivos quedan donde estaban.
  */
-export async function deleteOrganizationStorageFiles(organizationId: string): Promise<void> {
-  const { errors } = await removeOrganizationTree(CONTRACTS_BUCKET, organizationId);
+export async function trashOrganizationStorageFiles(organizationId: string): Promise<void> {
+  const { errors } = await moveOrganizationTreeToTrash(CONTRACTS_BUCKET, organizationId);
   for (const { path, error } of errors) {
-    console.warn('[org-delete] remove failed:', path, error.message);
+    console.warn('[org-delete] no se pudo mover a la papelera:', path, error.message);
   }
 }
 
@@ -178,6 +178,14 @@ export async function deleteOrganizationDeep(organizationId: string): Promise<vo
         await tx.attendance.deleteMany({ where: { workerId: { in: workerIds } } });
         await tx.workerDocument.deleteMany({ where: { workerId: { in: workerIds } } });
         await tx.workerAuditLog.deleteMany({ where: { workerId: { in: workerIds } } });
+      }
+
+      // Pagos a proveedor: FK RESTRICT hacia pedidos y proveedores, van antes que ambos.
+      await tx.supplierPayment.deleteMany({ where: { organizationId } });
+
+      // Programas de obra: FK sin cascada hacia proyectos.
+      if (projectIds.length > 0) {
+        await tx.project_schedules.deleteMany({ where: { project_id: { in: projectIds } } });
       }
 
       // 7: Pedidos de material (ítems y compra en cascade)

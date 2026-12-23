@@ -7,6 +7,7 @@ import cors from "cors";
 import express from "express";
 import { buildCorsOptions } from "./core/http/corsOptions";
 import { requireSameOrigin } from "./core/http/csrf";
+import { idempotency } from "./core/http/idempotency";
 import { apiErrorHandler } from "./core/http/errorMiddleware";
 import { authRouter } from "./core/auth/auth.routes";
 import { contractRoutes } from "./modules/contracts/routes/contract.routes";
@@ -82,7 +83,9 @@ export function createApp(): express.Application {
   app.use(requireSameOrigin());
 
   // Solo JSON: un formulario de otra página no puede producir un cuerpo válido.
-  app.use(express.json({ limit: "10mb" }));
+  // Un archivo de 10 MB en base64 ocupa ~13.4 MB.
+  app.use(express.json({ limit: "15mb" }));
+  app.use(idempotency());
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "construcasa-erp" });

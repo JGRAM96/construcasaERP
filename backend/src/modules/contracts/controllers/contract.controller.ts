@@ -25,8 +25,7 @@ import {
   validateSignedStoragePathForTenant,
 } from '../../../core/storage/storageSignedUrl.service';
 import {
-  generateSequentialContractId,
-  uploadContractPdfToStorage,
+  saveContractWithFolio,
   buildContractsZipBuffer,
   generateUploadAndPersistBulkLaborContracts,
   type BulkLaborPreparedRow,
@@ -627,18 +626,8 @@ export const generateContract = async (req: Request, res: Response): Promise<voi
       options
     );
 
-    const contractId = await generateSequentialContractId(organizationId);
-
     devVerbose('[Pipeline] Generating PDF');
     const pdfBuffer = await pdfService.generateFromHtml(contractText);
-
-    const pathPrefix = organizationId;
-    const { publicUrl: storageUrl } = await uploadContractPdfToStorage({
-      pathPrefix,
-      fileName: `${contractId}.pdf`,
-      pdfBuffer,
-    });
-    devVerbose(`[Pipeline] Uploaded PDF to Storage: ${pathPrefix}/${contractId}.pdf`);
 
     await prisma.user.upsert({
       where: { id: userId },
@@ -649,19 +638,26 @@ export const generateContract = async (req: Request, res: Response): Promise<voi
       update: { email: req.user!.email ?? '' },
     });
 
-    await prisma.contract.create({
-      data: {
-        contractId,
-        contractType: contract_type,
-        formData: formDataToPersist as object,
-        contractText,
-        pdfPath: storageUrl,
-        userId,
-        organizationId,
-        workerId: wpCheck.workerId,
-        projectId: wpCheck.projectId,
-      },
+    const { contractId, storageUrl } = await saveContractWithFolio({
+      organizationId,
+      pathPrefix: organizationId,
+      pdfBuffer,
+      persist: (contractId, storageUrl) =>
+        prisma.contract.create({
+          data: {
+            contractId,
+            contractType: contract_type,
+            formData: formDataToPersist as object,
+            contractText,
+            pdfPath: storageUrl,
+            userId,
+            organizationId,
+            workerId: wpCheck.workerId,
+            projectId: wpCheck.projectId,
+          },
+        }),
     });
+    devVerbose(`[Pipeline] Saved PDF: ${storageUrl}`);
 
     logAppInfo('ContractController.generate', 'Contract PDF generated', {
       organizationId,
@@ -951,16 +947,8 @@ export const regenerateContract = async (req: Request, res: Response): Promise<v
         );
       }
       const filledHtml = renderTemplate(customTemplate.html, variables);
-      const newContractId = await generateSequentialContractId(organizationId);
       const pdfBuffer = await pdfService.generateSingleLaborContractPdf(filledHtml, {
         rawHtml: true,
-      });
-
-      const pathPrefix = `${organizationId}/${original.workerId}`;
-      const { publicUrl: storageUrl } = await uploadContractPdfToStorage({
-        pathPrefix,
-        fileName: `${newContractId}.pdf`,
-        pdfBuffer,
       });
 
       const formDataToStore: Record<string, unknown> = {
@@ -1010,18 +998,24 @@ export const regenerateContract = async (req: Request, res: Response): Promise<v
         }
       }
 
-      const newRow = await prisma.contract.create({
-        data: {
-          contractId: newContractId,
-          contractType: 'custom_template',
-          formData: formDataToStore as object,
-          contractText: filledHtml,
-          pdfPath: storageUrl,
-          userId,
-          organizationId,
-          workerId: original.workerId,
-          projectId: original.projectId,
-        },
+      const { contractId: newContractId, storageUrl, record: newRow } = await saveContractWithFolio({
+        organizationId,
+        pathPrefix: `${organizationId}/${original.workerId}`,
+        pdfBuffer,
+        persist: (contractId, storageUrl) =>
+          prisma.contract.create({
+            data: {
+              contractId,
+              contractType: 'custom_template',
+              formData: formDataToStore as object,
+              contractText: filledHtml,
+              pdfPath: storageUrl,
+              userId,
+              organizationId,
+              workerId: original.workerId,
+              projectId: original.projectId,
+            },
+          }),
       });
 
       if (original.workerId && original.projectId && storageUrl) {
@@ -1104,19 +1098,12 @@ export const regenerateContract = async (req: Request, res: Response): Promise<v
       options
     );
 
-    const newContractId = await generateSequentialContractId(organizationId);
     const pdfBuffer = await pdfService.generateFromHtml(contractText);
 
     const pathPrefix =
       organizationId && original.workerId
         ? `${organizationId}/${original.workerId}`
         : organizationId;
-
-    const { publicUrl: storageUrl } = await uploadContractPdfToStorage({
-      pathPrefix,
-      fileName: `${newContractId}.pdf`,
-      pdfBuffer,
-    });
 
     const formDataToStore: Record<string, unknown> = {
       ...data,
@@ -1157,18 +1144,24 @@ export const regenerateContract = async (req: Request, res: Response): Promise<v
       }
     }
 
-    const newRow = await prisma.contract.create({
-      data: {
-        contractId: newContractId,
-        contractType: contract_type,
-        formData: formDataToStore as object,
-        contractText,
-        pdfPath: storageUrl,
-        userId,
-        organizationId,
-        workerId: original.workerId,
-        projectId: original.projectId,
-      },
+    const { contractId: newContractId, storageUrl, record: newRow } = await saveContractWithFolio({
+      organizationId,
+      pathPrefix: pathPrefix,
+      pdfBuffer,
+      persist: (contractId, storageUrl) =>
+        prisma.contract.create({
+          data: {
+            contractId,
+            contractType: contract_type,
+            formData: formDataToStore as object,
+            contractText: contractText,
+            pdfPath: storageUrl,
+            userId,
+            organizationId,
+            workerId: original.workerId,
+            projectId: original.projectId,
+          },
+        }),
     });
 
     if (original.workerId && original.projectId && storageUrl) {

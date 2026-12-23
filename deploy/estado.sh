@@ -30,6 +30,18 @@ fi
 [ "$(estado_get ultimo_resultado)" = FALLO ] &&
   aviso "El último intento de respaldo FALLÓ. Detalle: sudo journalctl -u construcasa-respaldo -n 50"
 
+faltan=$(estado_get archivos_faltantes)
+[ "${faltan:-0}" -gt 0 ] &&
+  aviso "La base menciona $faltan archivo(s) que NO están en el disco. Revisa que la carpeta esté conectada."
+
+read -r cuando antes ahora <<<"$(estado_get alerta_archivos)"
+if [ -n "${cuando:-}" ] && [ $(($(date +%s) - cuando)) -lt $((7 * 86400)) ]; then
+  aviso "El $(date -d "@$cuando" '+%F') los archivos bajaron de $antes a $ahora. Confirma que sea correcto."
+fi
+
+[ -f "$STATE_DIR/restauracion-en-curso" ] &&
+  aviso "Quedó una restauración a medias: $(cat "$STATE_DIR/restauracion-en-curso"). No borres nada."
+
 prueba=$(estado_get ultima_prueba)
 if [ -z "$prueba" ]; then
   aviso "Nunca se ha probado restaurar: sudo bash $DEPLOY_DIR/probar-restauracion.sh"

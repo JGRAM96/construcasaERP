@@ -7,7 +7,7 @@ import {
   parseStoredUrl,
   readStoredFile,
   removeFile,
-  removeOrganizationTree,
+  moveOrganizationTreeToTrash,
   resolveExistingFile,
   saveFile,
 } from "../../src/core/storage/localStorage.service";
@@ -126,22 +126,37 @@ describe("disco local", () => {
     expect((await listFiles("contracts", "no-existe")).data).toEqual([]);
   });
 
-  it("borra solo el árbol de la organización, incluidos recibos", async () => {
+  it("mueve a la papelera solo lo de la organización, incluidos recibos", async () => {
     for (const org of [ORG_A, ORG_B]) {
-      await save(`${org}/a.pdf`);
+      await save(`${org}/a.pdf`, org);
       await save(`payroll-receipts/${org}/p/a.pdf`);
       await save(`subcontract-receipts/${org}/p/a.pdf`);
     }
-    expect((await removeOrganizationTree("contracts", ORG_A)).errors).toEqual([]);
+    const out = await moveOrganizationTreeToTrash("contracts", ORG_A);
+    expect(out.errors).toEqual([]);
+    expect(path.dirname(out.trashPath!)).toBe(path.join(root, ".papelera"));
+    expect(await fs.readFile(path.join(out.trashPath!, "archivos", "a.pdf"), "utf8")).toBe(ORG_A);
+    expect((await fs.readdir(out.trashPath!)).sort()).toEqual([
+      "archivos",
+      "payroll-receipts",
+      "subcontract-receipts",
+    ]);
     for (const prefix of ["", "payroll-receipts/", "subcontract-receipts/"]) {
       const dir = path.join(root, "contracts", prefix);
       expect(await fs.readdir(dir)).not.toContain(ORG_A);
       expect(await fs.readdir(dir)).toContain(ORG_B);
     }
     for (const bad of ["", "..", `${ORG_B}/x`]) {
-      expect((await removeOrganizationTree("contracts", bad)).errors).toHaveLength(1);
+      expect((await moveOrganizationTreeToTrash("contracts", bad)).errors).toHaveLength(1);
     }
     expect(await fs.readdir(path.join(root, "contracts"))).toContain(ORG_B);
+  });
+
+  it("la papelera no se puede parsear, listar ni resolver", async () => {
+    expect(parseStoredUrl("/files/.papelera/x/a.pdf")).toBeNull();
+    expect(parseStoredUrl("/files/contracts/.papelera/a.pdf")).toBeNull();
+    expect(await resolveExistingFile(".papelera", "x/a.pdf")).toBeNull();
+    expect((await listFiles(".papelera", "x")).error).not.toBeNull();
   });
 
   it("detecta el tipo por contenido", () => {

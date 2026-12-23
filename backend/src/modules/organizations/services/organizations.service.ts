@@ -87,27 +87,19 @@ async function createOrganizationInner(
 
   await ensureUserRowExists(userId, userEmail);
 
-  const ownedCount = await prisma.organization.count({
-    where: { ownerId: userId },
-  });
-
   const ownerTier = await getHighestPlanAmongOwnedOrganizations(userId);
   const maxOwned = getPlanDefinition(ownerTier).maxOwnedOrganizations;
-
-  if (ownedCount >= maxOwned) {
-    return {
-      success: false,
-      error: 'Limit exceeded',
-      message: `Tu plan (${ownerTier}) permite hasta ${maxOwned} organización(es). Actualiza el plan de una organización existente para crear más.`,
-    };
-  }
 
   const trialEndsAt = new Date();
   trialEndsAt.setDate(trialEndsAt.getDate() + 14);
 
-  const organization = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     if (!mayCreateOrganization(userEmail, await lockAndCountOrganizations(tx))) {
-      return null;
+      return 'forbidden' as const;
+    }
+    // Se cuenta con el candado tomado: dos altas simultáneas no pueden rebasar el límite.
+    if ((await tx.organization.count({ where: { ownerId: userId } })) >= maxOwned) {
+      return 'limit' as const;
     }
 
     const org = await tx.organization.create({
@@ -131,7 +123,14 @@ async function createOrganizationInner(
     return org;
   }, { maxWait: 10_000, timeout: 15_000 });
 
-  if (!organization) {
+  if (result === 'limit') {
+    return {
+      success: false,
+      error: 'Limit exceeded',
+      message: `Tu plan (${ownerTier}) permite hasta ${maxOwned} organización(es). Actualiza el plan de una organización existente para crear más.`,
+    };
+  }
+  if (result === 'forbidden') {
     return {
       success: false,
       error: 'Forbidden',
@@ -139,6 +138,7 @@ async function createOrganizationInner(
     };
   }
 
+  const organization = result;
   try {
     await seedOrganizationWelcomeData(organization.id);
   } catch (e) {

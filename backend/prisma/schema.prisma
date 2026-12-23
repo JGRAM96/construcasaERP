@@ -16,6 +16,7 @@ model User {
   updatedAt               DateTime           @updatedAt
   contracts               Contract[]
   materialOrdersCreated   MaterialOrder[]
+  idempotencyKeys         IdempotencyKey[]
   organizationMemberships OrganizationUser[]
   ownedOrganizations      Organization[]
   projectsAsResident      Project[]
@@ -259,6 +260,7 @@ model Organization {
   rolePermissions     RolePermission[]
   suppliers           Supplier[]
   customTemplates     ContractTemplateCustom[]
+  idempotencyKeys     IdempotencyKey[]
 
   @@map("organizations")
 }
@@ -701,10 +703,13 @@ model order_invoices {
   supplier_id      String?       @map("supplier_id") @db.Uuid
   total_amount     Decimal       @map("total_amount") @db.Decimal(15, 2)
   invoice_file_url String?       @map("invoice_file_url")
+  /// Huella del archivo: la misma factura no entra dos veces al mismo pedido.
+  file_sha256      String?       @map("file_sha256")
   created_at       DateTime      @default(now()) @map("created_at")
   material_orders  MaterialOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
   invoiceSupplier  Supplier?     @relation("OrderInvoiceSupplier", fields: [supplier_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
+  @@unique([order_id, file_sha256])
   @@index([order_id], map: "order_invoices_order_id_idx")
   @@map("order_invoices")
 }
@@ -804,4 +809,25 @@ enum OrganizationPlanType {
   BASIC
   PRO
   ENTERPRISE
+}
+
+/// Una fila por operación guardada con `Idempotency-Key`; se escribe en la misma transacción que el efecto.
+/// Ver src/core/http/idempotency.ts. Caduca a los 7 días.
+model IdempotencyKey {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id")
+  key            String       @db.Uuid
+  route          String
+  bodyHash       String       @map("body_hash")
+  /// Código HTTP y cuerpo que se devuelven igual en cada reintento.
+  status         Int
+  response       Json
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
 }

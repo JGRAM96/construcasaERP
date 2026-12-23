@@ -71,6 +71,7 @@ export default function SuppliersPage() {
   const { organizationId } = useUserRole();
   const opts = useMemo(() => getApiOptions(organizationId), [organizationId]);
   const canOrdersView = p.orders.canView;
+  const canManageSuppliers = p.orders.canApprove;
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -229,10 +230,12 @@ export default function SuppliersPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-tuvia-dark">Proveedores</h1>
+        {canManageSuppliers && (
         <PrimaryButton onClick={openCreateModal}>
           <Plus className="w-4 h-4" />
           Nuevo proveedor
         </PrimaryButton>
+        )}
       </div>
 
       {error && !modalOpen && (
@@ -400,6 +403,7 @@ export default function SuppliersPage() {
                       <td className="py-3 pr-4 text-tuvia-dark/80">{s.phone ?? "—"}</td>
                       <td className="py-3 pr-4 text-tuvia-dark/80">{s.email ?? "—"}</td>
                       <td className="py-3">
+                        {canManageSuppliers && (
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -418,6 +422,7 @@ export default function SuppliersPage() {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
+                        )}
                       </td>
                     </tr>
                   ))

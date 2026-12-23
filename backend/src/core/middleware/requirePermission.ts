@@ -13,6 +13,7 @@ import { findRolePermissionWithOrgFallback } from '../../modules/permissions/per
 import { isAccountAdminRole } from '../organizations/accountRole';
 import { isRbacEnforced } from '../config/internalMode';
 import { isProduction } from '../logging/logger';
+import { asAuthorizationGuard } from './authorizationGuard';
 
 export type PermissionAction =
   | 'canView'
@@ -34,6 +35,22 @@ function shouldEnforce(): boolean {
 
 function isLogOnly(): boolean {
   return process.env.RBAC_LOG_ONLY === 'true';
+}
+
+/** Lo que hace falta para decidir; `req` ya lo cumple tras attachOrganizationId. */
+export type PermissionSubject = { role?: string; organizationId?: string };
+
+/** Misma decisión que `requirePermission`, para usarla dentro de una respuesta. */
+export async function hasPermission(
+  subject: PermissionSubject,
+  resource: string,
+  action: PermissionAction
+): Promise<boolean> {
+  if (!shouldEnforce() || isLogOnly()) return true;
+  const role = normalizeRole(subject.role);
+  if (!role) return false;
+  const perm = await findRolePermissionWithOrgFallback(role, resource, subject.organizationId);
+  return perm?.[action] === true;
 }
 
 function logResult(
@@ -83,7 +100,7 @@ export function requirePermission(
   resource: string,
   action: PermissionAction
 ): (req: Request, res: Response, next: NextFunction) => Promise<void> {
-  return async function (
+  return asAuthorizationGuard(async function (
     req: Request,
     res: Response,
     next: NextFunction
@@ -142,5 +159,5 @@ export function requirePermission(
 
     logResult(normalizedRole, resource, action, 'ALLOWED');
     next();
-  };
+  });
 }

@@ -85,8 +85,11 @@ function storageError(action: string, error: unknown, objectPath: string): Error
     path: objectPath.slice(0, 200),
   });
   const code = errorCode(error);
-  if (code === 'EEXIST') return new Error('El archivo ya existe');
-  return new Error(`No se pudo ${action} el archivo${code ? ` (${code})` : ''}`);
+  const message =
+    code === 'EEXIST'
+      ? 'El archivo ya existe'
+      : `No se pudo ${action} el archivo${code ? ` (${code})` : ''}`;
+  return Object.assign(new Error(message), { code });
 }
 
 /** Lanza si algún componente existente entre la raíz y el destino es un enlace simbólico. */
@@ -180,29 +183,44 @@ export async function listFiles(
   }
 }
 
-/** Borra todo lo de una organización: su carpeta y sus recibos de nómina y subcontrato. */
-export async function removeOrganizationTree(
+/** Carpeta de archivos de empresas borradas. Queda fuera de los buckets: no se sirve ni se lista. */
+const TRASH_DIR = '.papelera';
+
+/**
+ * Mueve a `STORAGE_DIR/.papelera/<org>-<fecha>/` la carpeta de la organización y sus recibos
+ * de nómina y subcontrato. No borra nada.
+ */
+export async function moveOrganizationTreeToTrash(
   bucket: string,
   organizationId: string
-): Promise<{ errors: Array<{ path: string; error: Error }> }> {
-  // Un id vacío o con `/` borraría más de la cuenta.
+): Promise<{ trashPath: string | null; errors: Array<{ path: string; error: Error }> }> {
+  // Un id vacío o con `/` movería más de la cuenta.
   if (!isSafeSegment(organizationId)) {
-    return { errors: [{ path: '', error: new Error('Organización no válida') }] };
+    return { trashPath: null, errors: [{ path: '', error: new Error('Organización no válida') }] };
   }
-  const prefixes = [
-    organizationId,
-    `${PAYROLL_RECEIPTS_PATH_PREFIX}/${organizationId}`,
-    `${SUBCONTRACT_RECEIPTS_PATH_PREFIX}/${organizationId}`,
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const trashPath = path.join(getStorageRoot(), TRASH_DIR, `${organizationId}-${stamp}`);
+  const sources: Array<[string, string]> = [
+    [organizationId, 'archivos'],
+    [`${PAYROLL_RECEIPTS_PATH_PREFIX}/${organizationId}`, PAYROLL_RECEIPTS_PATH_PREFIX],
+    [`${SUBCONTRACT_RECEIPTS_PATH_PREFIX}/${organizationId}`, SUBCONTRACT_RECEIPTS_PATH_PREFIX],
   ];
   const errors: Array<{ path: string; error: Error }> = [];
-  for (const prefix of prefixes) {
+  let moved = false;
+  for (const [prefix, name] of sources) {
     try {
-      await fs.rm(await safeLocation(bucket, prefix), { recursive: true, force: true });
+      await assertNoSymlinks([TRASH_DIR]);
+      const source = await safeLocation(bucket, prefix);
+      await fs.mkdir(trashPath, { recursive: true, mode: 0o700 });
+      await fs.rename(source, path.join(trashPath, name));
+      moved = true;
     } catch (error) {
-      errors.push({ path: prefix, error: storageError('eliminar', error, prefix) });
+      if (errorCode(error) === 'ENOENT') continue;
+      errors.push({ path: prefix, error: storageError('mover a la papelera', error, prefix) });
     }
   }
-  return { errors };
+  if (!moved) await fs.rmdir(trashPath).catch(() => undefined);
+  return { trashPath: moved ? trashPath : null, errors };
 }
 
 /** Ruta absoluta de un archivo regular existente, sin enlaces simbólicos; null si no lo hay. */

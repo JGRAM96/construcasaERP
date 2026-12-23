@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { CardContainer } from "@/components/ui/CardContainer";
 import { SecureStoragePdfLink } from "@/components/SecureStoragePdfLink";
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, createIdempotencySlot } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
 import { usePermissions, useUserRole } from "@/hooks/useUserRole";
 import { useProjectsListQuery } from "@/hooks/apiQueries";
@@ -42,13 +42,14 @@ type ResidentSummary = {
     name: string;
     startDate: string | null;
     endDate: string | null;
-    budgetAmount: number;
+    budgetAmount?: number;
   };
-  estimations: {
+  /** La API solo envía estimaciones o montos del contrato a quien tiene permiso. */
+  estimations?: {
     list: EstimationItem[];
-    totalContractAmount: number;
+    totalContractAmount?: number;
     totalEstimated: number;
-    remainingToBill: number;
+    remainingToBill?: number;
   };
 };
 
@@ -118,6 +119,7 @@ export default function ResidentDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadIdempotency] = useState(createIdempotencySlot);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadAmount, setUploadAmount] = useState("");
   const [uploadDate, setUploadDate] = useState("");
@@ -194,7 +196,7 @@ export default function ResidentDashboardPage() {
           estimationDate: uploadDate.trim(),
           pdfBase64,
         },
-        opts
+        { ...opts, idempotency: uploadIdempotency }
       );
       setShowUploadModal(false);
       setUploadAmount("");
@@ -242,11 +244,12 @@ export default function ResidentDashboardPage() {
     );
   }
 
-  const budgetRemaining = summary
-    ? summary.estimations.totalContractAmount - summary.estimations.totalEstimated
-    : 0;
-  const isOverBudget = budgetRemaining < 0;
-  const latestEstimation = summary?.estimations.list[0] ?? null;
+  const estimations = summary?.estimations;
+  const contractAmount = estimations?.totalContractAmount;
+  const budgetRemaining =
+    estimations && contractAmount != null ? contractAmount - estimations.totalEstimated : null;
+  const isOverBudget = budgetRemaining != null && budgetRemaining < 0;
+  const latestEstimation = estimations?.list[0] ?? null;
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-6 p-4 sm:p-6">
@@ -292,7 +295,7 @@ export default function ResidentDashboardPage() {
                 <p className="font-semibold">Presupuesto excedido</p>
                 <p className="text-sm mt-0.5">
                   Las estimaciones superan el contrato por{" "}
-                  {formatCurrency(Math.abs(budgetRemaining))}
+                  {formatCurrency(Math.abs(budgetRemaining ?? 0))}
                 </p>
               </div>
             </div>
@@ -306,18 +309,23 @@ export default function ResidentDashboardPage() {
               </h2>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+              {contractAmount != null && (
               <CardContainer className="p-6 sm:p-8 rounded-xl min-h-[120px] flex flex-col justify-center">
                 <p className="text-sm font-medium text-tuvia-dark/60 mb-3">Presupuesto total</p>
                 <p className="text-2xl sm:text-4xl font-bold text-tuvia-dark tabular-nums">
-                  {formatCurrency(summary.estimations.totalContractAmount)}
+                  {formatCurrency(contractAmount)}
                 </p>
               </CardContainer>
+              )}
+              {estimations && (
               <CardContainer className="p-6 sm:p-8 rounded-xl min-h-[120px] flex flex-col justify-center">
                 <p className="text-sm font-medium text-tuvia-dark/60 mb-3">Estimaciones cobradas</p>
                 <p className="text-2xl sm:text-4xl font-bold text-tuvia-dark tabular-nums">
-                  {formatCurrency(summary.estimations.totalEstimated)}
+                  {formatCurrency(estimations.totalEstimated)}
                 </p>
               </CardContainer>
+              )}
+              {budgetRemaining != null && (
               <CardContainer className="p-6 sm:p-8 rounded-xl min-h-[120px] flex flex-col justify-center">
                 <p className="text-sm font-medium text-tuvia-dark/60 mb-3">Monto por ejecutar</p>
                 <p
@@ -328,6 +336,7 @@ export default function ResidentDashboardPage() {
                   {formatCurrency(budgetRemaining)}
                 </p>
               </CardContainer>
+              )}
             </div>
           </div>
 

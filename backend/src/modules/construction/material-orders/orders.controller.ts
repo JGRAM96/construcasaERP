@@ -13,8 +13,8 @@ import {
   addOrderInvoice,
   deleteOrder,
 } from './orders.service';
-import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
-import { detectUploadKind } from '../../../core/storage/fileTypes';
+import { isApiError, sendApiError } from '../../../core/http/apiError';
+import { withUploadedFile } from '../../suppliers/uploadedFile';
 import {
   validateCreateOrderPayload,
   validateOrderStatusPayload,
@@ -118,6 +118,10 @@ export async function createOrderHandler(
 
     res.status(201).json(order);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     logAppError('OrdersController.create', error, {
       projectId: req.params.projectId,
@@ -204,52 +208,17 @@ export async function updateOrderStatusHandler(
     }
 
     if (validation.status === 'purchased') {
-      let invoiceUrl: string | null =
-        validation.invoiceFile || validation.invoiceUrl || null;
-
-      if (!invoiceUrl && validation.invoiceBase64) {
-        const buffer = Buffer.from(validation.invoiceBase64, 'base64');
-        if (buffer.length > 10 * 1024 * 1024) {
-          res.status(400).json({
-            error: 'Validation error',
-            message: 'El PDF no debe superar 10MB',
-          });
-          return;
-        }
-        if (detectUploadKind(buffer) !== 'pdf') {
-          res.status(400).json({
-            error: 'Validation error',
-            message: 'El archivo debe ser un PDF',
-          });
-          return;
-        }
-        const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
-        const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
-          upsert: false,
-        });
-
-        if (uploadError) {
-          logAppError('OrdersController.purchaseInvoiceUpload', uploadError, {
-            orderId: id,
-            organizationId,
-            userId: req.user?.id,
-          });
-          res.status(500).json({
-            error: 'Error al subir factura',
-            message: uploadError.message,
-          });
-          return;
-        }
-
-        invoiceUrl = buildStoredUrl('contracts', fileName);
-      }
-
-      const result = await registerPurchase(
-        id,
-        organizationId,
-        validation.totalAmount!,
-        invoiceUrl,
-        validation.supplierId
+      const result = await withUploadedFile(
+        validation.invoiceBase64,
+        `${organizationId}/orders-invoices/${id}`,
+        ['pdf'],
+        (file) =>
+          registerPurchase(id, organizationId, {
+            totalAmount: validation.totalAmount!,
+            file,
+            keepInvoiceUrl: validation.invoiceFile || validation.invoiceUrl,
+            supplierId: validation.supplierId,
+          })
       );
 
       if (result && 'error' in result) {
@@ -296,6 +265,10 @@ export async function updateOrderStatusHandler(
 
     res.json(order);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     logAppError('OrdersController.updateStatus', error, {
       orderId: req.params.id,
@@ -407,61 +380,22 @@ export async function addOrderInvoiceHandler(
       });
       return;
     }
-    const totalAmount =
-      typeof rawAmount === 'string' ? parseFloat(rawAmount) : rawAmount;
-    if (typeof totalAmount !== 'number' || Number.isNaN(totalAmount) || totalAmount <= 0) {
+    // Una ruta escrita por el cliente podría apuntar al archivo de otra empresa.
+    if (body.invoiceFileUrl?.trim() || body.invoiceFile?.trim()) {
       res.status(400).json({
         error: 'Validation error',
-        message: 'totalAmount debe ser mayor que 0',
+        message: 'La factura debe subirse como archivo PDF',
       });
       return;
     }
 
-    let invoiceUrl: string | null =
-      body.invoiceFileUrl?.trim() || body.invoiceFile?.trim() || null;
-
-    if (!invoiceUrl && body.invoiceBase64?.trim()) {
-      const buffer = Buffer.from(body.invoiceBase64.trim(), 'base64');
-      if (buffer.length > 10 * 1024 * 1024) {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El PDF no debe superar 10MB',
-        });
-        return;
-      }
-      if (detectUploadKind(buffer) !== 'pdf') {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El archivo debe ser un PDF',
-        });
-        return;
-      }
-      const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
-      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
-        upsert: false,
-      });
-
-      if (uploadError) {
-        logAppError('OrdersController.addInvoiceUpload', uploadError, {
-          orderId: id,
-          organizationId,
-          userId: req.user?.id,
-        });
-        res.status(500).json({
-          error: 'Error al subir factura',
-          message: uploadError.message,
-        });
-        return;
-      }
-
-      invoiceUrl = buildStoredUrl('contracts', fileName);
-    }
-
-    const result = await addOrderInvoice(id, organizationId, {
-      supplierId,
-      totalAmount,
-      invoiceFileUrl: invoiceUrl,
-    });
+    const result = await withUploadedFile(
+      body.invoiceBase64,
+      `${organizationId}/orders-invoices/${id}`,
+      ['pdf'],
+      (file) =>
+        addOrderInvoice(id, organizationId, { supplierId, totalAmount: rawAmount, file })
+    );
 
     if (!result) {
       res.status(404).json({
@@ -481,6 +415,10 @@ export async function addOrderInvoiceHandler(
 
     res.status(201).json(result);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     logAppError('OrdersController.addInvoice', error, {
       orderId: req.params.id,

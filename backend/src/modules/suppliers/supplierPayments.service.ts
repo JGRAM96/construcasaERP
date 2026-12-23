@@ -3,11 +3,13 @@
  * Tope = max(total compra registrada, suma de facturas order_invoices) cuando aplica.
  */
 
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../core/db/prisma';
+import { safeQueryRawAsync } from '../../core/db/rawSqlScope';
+import { idempotentTransaction } from '../../core/http/idempotency';
 import { Decimal } from '@prisma/client/runtime/library';
 import { serializeMoney } from '../../core/money/serializeMoney';
-import { logAppWarn } from '../../core/logging/logger';
+import { parsePositiveMoney } from './moneyInput';
 
 export type SupplierPaymentRow = {
   id: string;
@@ -78,63 +80,59 @@ export function computeOrderTotalCeiling(order: {
   return ceiling.gt(0) ? ceiling : null;
 }
 
-function isLikelyMissingSupplierPaymentsTable(err: unknown): boolean {
-  if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    if (err.code === 'P2021') return true;
-  }
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  if (!msg.includes('does not exist')) return false;
-  return (
-    msg.includes('supplier_payment') ||
-    msg.includes('supplier_payments') ||
-    (msg.includes('relation') && msg.includes('public.'))
-  );
+/**
+ * Bloquea el pedido hasta el fin de la transacción. Todo lo que cambie su tope o sus pagos debe
+ * tomar este candado ANTES de leer. `false` si no existe en la organización.
+ */
+export async function lockOrder(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  organizationId: string
+): Promise<boolean> {
+  const rows = await safeQueryRawAsync(organizationId, async () => {
+    return tx.$queryRaw<{ id: string }[]>`
+      SELECT o.id FROM material_orders o
+      JOIN projects p ON p.id = o.project_id
+      WHERE o.id = ${orderId} AND p.organization_id = ${organizationId}::uuid
+      FOR UPDATE OF o`;
+  });
+  return rows.length === 1;
+}
+
+/** Suma de pagos del pedido. Llamar con el pedido bloqueado si se va a decidir algo con ella. */
+export async function sumOrderPayments(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  organizationId: string
+): Promise<Decimal> {
+  const paid = await tx.supplierPayment.aggregate({
+    where: { organizationId, purchaseOrderId: orderId },
+    _sum: { amount: true },
+  });
+  return new Decimal(paid._sum.amount ?? 0);
 }
 
 export async function getPaymentSummariesForOrders(
   organizationId: string,
-  orderIds: string[]
+  orderIds: string[],
+  db: Prisma.TransactionClient = prisma
 ): Promise<Map<string, OrderPaymentSummary>> {
   const out = new Map<string, OrderPaymentSummary>();
   if (orderIds.length === 0) return out;
 
-  let paidByOrder = new Map<string, Decimal>();
-  try {
-    const grouped = await prisma.supplierPayment.groupBy({
-      by: ['purchaseOrderId'],
-      where: {
-        organizationId,
-        purchaseOrderId: { in: orderIds },
-      },
-      _sum: { amount: true },
-    });
-    paidByOrder = new Map(
-      grouped.map((g) => [
-        g.purchaseOrderId,
-        new Decimal(g._sum.amount ?? 0),
-      ])
-    );
-  } catch (err) {
-    const missingTable = isLikelyMissingSupplierPaymentsTable(err);
-    const message = err instanceof Error ? err.message : String(err);
-    logAppWarn(
-      'supplierPayments.getPaymentSummariesForOrders',
-      missingTable
-        ? 'Tabla supplier_payments ausente o no migrada; se asume totalPaid=0 y pending=orderTotal'
-        : 'groupBy de supplier_payments falló; se asume totalPaid=0 y pending=orderTotal para no romper el endpoint',
-      {
-        missingTable,
-        prismaCode:
-          err instanceof Prisma.PrismaClientKnownRequestError
-            ? err.code
-            : undefined,
-        messagePreview: message.slice(0, 200),
-      }
-    );
-    paidByOrder = new Map();
-  }
+  const grouped = await db.supplierPayment.groupBy({
+    by: ['purchaseOrderId'],
+    where: {
+      organizationId,
+      purchaseOrderId: { in: orderIds },
+    },
+    _sum: { amount: true },
+  });
+  const paidByOrder = new Map(
+    grouped.map((g) => [g.purchaseOrderId, new Decimal(g._sum.amount ?? 0)])
+  );
 
-  const orders = await prisma.materialOrder.findMany({
+  const orders = await db.materialOrder.findMany({
     where: {
       id: { in: orderIds },
       project: { organizationId },
@@ -191,13 +189,13 @@ export type CreateSupplierPaymentInput = {
 
 /**
  * Crea un pago. Valida org, pedido, proveedor, monto y tope (total pedido − pagos previos).
- * Transacción: evita condiciones de carrera al sumar pagos concurrentes.
+ * El pedido queda bloqueado mientras se suma y se inserta: los pagos simultáneos pasan de uno en uno.
  */
 export async function createSupplierPayment(
   organizationId: string,
   input: CreateSupplierPaymentInput
 ): Promise<
-  | SupplierPaymentRow
+  | { payment: SupplierPaymentRow }
   | { error: string }
   | null
 > {
@@ -207,13 +205,9 @@ export async function createSupplierPayment(
     return { error: 'purchaseOrderId y supplierId son requeridos' };
   }
 
-  const amountDec = new Decimal(
-    typeof input.amount === 'string'
-      ? parseFloat(input.amount) || 0
-      : input.amount
-  );
-  if (amountDec.lte(0) || !amountDec.isFinite()) {
-    return { error: 'amount debe ser mayor que 0' };
+  const amountDec = parsePositiveMoney(input.amount);
+  if (!amountDec) {
+    return { error: 'amount debe ser un número mayor que 0' };
   }
 
   const paymentDate = new Date(input.paymentDate);
@@ -234,12 +228,9 @@ export async function createSupplierPayment(
       ? null
       : String(input.notes).trim() || null;
 
-  type TxResult =
-    | { _tag: 'not_found' }
-    | { _tag: 'error'; message: string }
-    | { _tag: 'ok'; row: SupplierPaymentRow };
+  return idempotentTransaction(201, async (tx) => {
+    if (!(await lockOrder(tx, purchaseOrderId, organizationId))) return null;
 
-  const txResult = await prisma.$transaction(async (tx) => {
     const order = await tx.materialOrder.findFirst({
       where: {
         id: purchaseOrderId,
@@ -251,17 +242,13 @@ export async function createSupplierPayment(
         order_invoices: { select: { total_amount: true, supplier_id: true } },
       },
     });
-    if (!order) {
-      return { _tag: 'not_found' } as TxResult;
-    }
+    if (!order) return null;
 
     const ceiling = computeOrderTotalCeiling(order);
     if (ceiling == null) {
       return {
-        _tag: 'error',
-        message:
-          'El pedido no tiene monto de compra ni facturas registradas; no se pueden registrar pagos hasta definir el total',
-      } as TxResult;
+        error: 'El pedido no tiene monto de compra ni facturas registradas; no se pueden registrar pagos hasta definir el total',
+      };
     }
 
     const supplier = await tx.supplier.findFirst({
@@ -270,9 +257,8 @@ export async function createSupplierPayment(
     });
     if (!supplier) {
       return {
-        _tag: 'error',
-        message: 'Proveedor no encontrado en la organización',
-      } as TxResult;
+        error: 'Proveedor no encontrado en la organización',
+      };
     }
 
     const purchaseSupplierId = order.purchase?.supplierId ?? null;
@@ -287,23 +273,16 @@ export async function createSupplierPayment(
       invoiceSupplierIds.has(supplierId);
     if (!allowedSupplier) {
       return {
-        _tag: 'error',
-        message:
-          'El pago debe asociarse al proveedor de la compra o al de alguna factura registrada del pedido',
-      } as TxResult;
+        error: 'El pago debe asociarse al proveedor de la compra o al de alguna factura registrada del pedido',
+      };
     }
 
-    const paidAgg = await tx.supplierPayment.aggregate({
-      where: { organizationId, purchaseOrderId },
-      _sum: { amount: true },
-    });
-    const alreadyPaid = new Decimal(paidAgg._sum.amount ?? 0);
+    const alreadyPaid = await sumOrderPayments(tx, purchaseOrderId, organizationId);
     const remaining = ceiling.minus(alreadyPaid);
     if (amountDec.gt(remaining)) {
       return {
-        _tag: 'error',
-        message: `El monto excede el pendiente (${serializeMoney(remaining)} MXN). Total pedido: ${serializeMoney(ceiling)} MXN, ya pagado: ${serializeMoney(alreadyPaid)} MXN`,
-      } as TxResult;
+        error: `El monto excede el pendiente (${serializeMoney(remaining)} MXN). Total pedido: ${serializeMoney(ceiling)} MXN, ya pagado: ${serializeMoney(alreadyPaid)} MXN`,
+      };
     }
 
     const created = await tx.supplierPayment.create({
@@ -319,12 +298,8 @@ export async function createSupplierPayment(
       },
     });
 
-    return { _tag: 'ok', row: mapPaymentRow(created) } as TxResult;
+    return { payment: mapPaymentRow(created) };
   });
-
-  if (txResult._tag === 'not_found') return null;
-  if (txResult._tag === 'error') return { error: txResult.message };
-  return txResult.row;
 }
 
 export async function listSupplierPaymentsForOrder(

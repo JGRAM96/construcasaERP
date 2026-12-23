@@ -4,8 +4,11 @@
  */
 
 import { prisma } from '../../../core/db/prisma';
-import type { SubcontractPaymentType as DbSubcontractPaymentType } from '@prisma/client';
-import { Decimal } from '@prisma/client/runtime/library';
+import { safeQueryRawAsync } from '../../../core/db/rawSqlScope';
+import { ApiError } from '../../../core/http/apiError';
+import { idempotentTransaction } from '../../../core/http/idempotency';
+import type { Prisma, SubcontractPaymentType as DbSubcontractPaymentType } from '@prisma/client';
+import { parseMoney, parsePositiveMoney } from '../../suppliers/moneyInput';
 import { serializeMoney } from '../../../core/money/serializeMoney';
 import { financialMovementKeysFromProject } from '../financialMovementProjectScope';
 
@@ -20,6 +23,48 @@ export async function verifyProjectAccess(
     select: { id: true },
   });
   return !!project;
+}
+
+type LockedSubcontract = { name: string; project: { id: string; organizationId: string } };
+
+/**
+ * Bloquea el subcontrato hasta el fin de la transacción. Todo lo que cambie sus pagos debe tomar
+ * este candado ANTES de leer. `null` si no existe en la organización.
+ */
+async function lockSubcontract(
+  tx: Prisma.TransactionClient,
+  subcontractId: string,
+  organizationId: string
+): Promise<LockedSubcontract | null> {
+  const [row] = await safeQueryRawAsync(organizationId, async () => {
+    return tx.$queryRaw<{ name: string; project_id: string }[]>`
+      SELECT s.name, s.project_id FROM subcontracts s
+      JOIN projects p ON p.id = s.project_id
+      WHERE s.id::text = ${subcontractId} AND p.organization_id = ${organizationId}::uuid
+      FOR UPDATE OF s`;
+  });
+  return row ? { name: row.name, project: { id: row.project_id, organizationId } } : null;
+}
+
+/** `paid_amount` = suma real de los pagos. Llamar con el subcontrato bloqueado. */
+async function refreshPaidAmount(
+  tx: Prisma.TransactionClient,
+  subcontractId: string
+): Promise<void> {
+  const { _sum } = await tx.subcontractPayment.aggregate({
+    where: { subcontractId },
+    _sum: { amount: true },
+  });
+  await tx.subcontract.update({
+    where: { id: subcontractId },
+    data: { paidAmount: _sum.amount ?? 0 },
+  });
+}
+
+function parseTotalAmount(value: unknown) {
+  const amount = parseMoney(value);
+  if (!amount) throw ApiError.validation('totalAmount debe ser un número igual o mayor que 0');
+  return amount;
 }
 
 export interface CreateSubcontractInput {
@@ -82,42 +127,30 @@ export async function createSubcontract(
   const name = input.name?.trim();
   if (!name) throw new Error('name es requerido');
 
-  const totalAmount = new Decimal(
-    typeof input.totalAmount === 'string'
-      ? parseFloat(input.totalAmount) || 0
-      : input.totalAmount
-  );
+  const totalAmount = parseTotalAmount(input.totalAmount);
 
-  const subcontract = await prisma.subcontract.create({
-    data: {
-      projectId,
-      name,
-      totalAmount,
-      paidAmount: 0,
-      status: 'active',
-    },
-    include: {
-      payments: true,
-    },
+  return idempotentTransaction(201, async (tx) => {
+    const subcontract = await tx.subcontract.create({
+      data: {
+        projectId,
+        name,
+        totalAmount,
+        paidAmount: 0,
+        status: 'active',
+      },
+    });
+
+    return {
+      id: subcontract.id,
+      projectId: subcontract.projectId,
+      name: subcontract.name,
+      totalAmount: serializeMoney(subcontract.totalAmount),
+      paidAmount: serializeMoney(subcontract.paidAmount),
+      status: subcontract.status,
+      createdAt: subcontract.createdAt?.toISOString() ?? '',
+      payments: [],
+    };
   });
-
-  return {
-    id: subcontract.id,
-    projectId: subcontract.projectId,
-    name: subcontract.name,
-    totalAmount: serializeMoney(subcontract.totalAmount),
-    paidAmount: serializeMoney(subcontract.paidAmount),
-    status: subcontract.status,
-    createdAt: subcontract.createdAt?.toISOString() ?? '',
-    payments: subcontract.payments.map((p) => ({
-      id: p.id,
-      amount: serializeMoney(p.amount),
-      type: p.type,
-      date: p.date.toISOString().split('T')[0],
-      receiptPdfPath: p.receiptPdfPath ?? null,
-      createdAt: p.createdAt?.toISOString() ?? '',
-    })),
-  };
 }
 
 export async function getSubcontractById(
@@ -173,11 +206,7 @@ export async function updateSubcontract(
   const updateData: Record<string, unknown> = {};
   if (data.name !== undefined) updateData.name = data.name.trim();
   if (data.totalAmount !== undefined) {
-    updateData.totalAmount = new Decimal(
-      typeof data.totalAmount === 'string'
-        ? parseFloat(data.totalAmount) || 0
-        : data.totalAmount
-    );
+    updateData.totalAmount = parseTotalAmount(data.totalAmount);
   }
   if (data.status !== undefined) updateData.status = data.status;
 
@@ -222,38 +251,30 @@ export async function deleteSubcontract(
   subcontractId: string,
   organizationId: string
 ) {
-  const existing = await prisma.subcontract.findFirst({
-    where: {
-      id: subcontractId,
-      project: { organizationId },
-    },
-  });
-  if (!existing) return null;
+  return prisma.$transaction(async (tx) => {
+    const subcontract = await lockSubcontract(tx, subcontractId, organizationId);
+    if (!subcontract) return null;
 
-  const paymentIds = await prisma.subcontractPayment.findMany({
-    where: { subcontractId },
-    select: { id: true },
-  });
-
-  await prisma.$transaction(async (tx) => {
-    if (paymentIds.length > 0) {
-      await tx.financialMovement.deleteMany({
-        where: {
-          type: 'subcontract',
-          referenceId: { in: paymentIds.map((p) => p.id) },
-          organizationId,
-          projectId: existing.projectId,
-        },
-      });
-    }
+    const payments = await tx.subcontractPayment.findMany({
+      where: { subcontractId },
+      select: { id: true },
+    });
+    await tx.financialMovement.deleteMany({
+      where: {
+        type: 'subcontract',
+        referenceId: { in: payments.map((p) => p.id) },
+        organizationId,
+        projectId: subcontract.project.id,
+      },
+    });
     await tx.subcontract.deleteMany({
       where: {
         id: subcontractId,
         project: { organizationId },
       },
     });
+    return { deleted: true };
   });
-  return { deleted: true };
 }
 
 export interface CreatePaymentInput {
@@ -268,27 +289,16 @@ export async function addPayment(
   organizationId: string,
   input: CreatePaymentInput
 ) {
-  const subcontract = await prisma.subcontract.findFirst({
-    where: {
-      id: subcontractId,
-      project: { organizationId },
-    },
-    include: {
-      project: { select: { id: true, organizationId: true } },
-    },
-  });
-  if (!subcontract) return null;
-
-  const amount = new Decimal(
-    typeof input.amount === 'string' ? parseFloat(input.amount) || 0 : input.amount
-  );
+  const amount = parsePositiveMoney(input.amount);
+  if (!amount) throw ApiError.validation('amount debe ser un número mayor que 0');
   const date = new Date(input.date);
-  if (isNaN(date.getTime())) throw new Error('date inválida');
+  if (isNaN(date.getTime())) throw ApiError.validation('date inválida');
 
-  const newPaidAmount = new Decimal(subcontract.paidAmount ?? 0).add(amount);
+  return idempotentTransaction(201, async (tx) => {
+    const subcontract = await lockSubcontract(tx, subcontractId, organizationId);
+    if (!subcontract) return null;
 
-  const payment = await prisma.$transaction(async (tx) => {
-    const created = await tx.subcontractPayment.create({
+    const payment = await tx.subcontractPayment.create({
       data: {
         subcontractId,
         amount,
@@ -296,35 +306,28 @@ export async function addPayment(
         date,
       },
     });
-    await tx.subcontract.updateMany({
-      where: {
-        id: subcontractId,
-        project: { organizationId },
-      },
-      data: { paidAmount: newPaidAmount },
-    });
+    await refreshPaidAmount(tx, subcontractId);
     await tx.financialMovement.create({
       data: {
         ...financialMovementKeysFromProject(subcontract.project),
         type: 'subcontract',
         subtype: 'subcontract_payment',
-        referenceId: created.id,
+        referenceId: payment.id,
         concept: `Pago subcontrato - ${subcontract.name}`,
         amount,
       },
     });
-    return created;
-  });
 
-  return {
-    id: payment.id,
-    subcontractId: payment.subcontractId,
-    amount: serializeMoney(payment.amount),
-    type: payment.type,
-    date: payment.date.toISOString().split('T')[0],
-    receiptPdfPath: payment.receiptPdfPath ?? null,
-    createdAt: payment.createdAt?.toISOString() ?? '',
-  };
+    return {
+      id: payment.id,
+      subcontractId: payment.subcontractId,
+      amount: serializeMoney(payment.amount),
+      type: payment.type,
+      date: payment.date.toISOString().split('T')[0],
+      receiptPdfPath: payment.receiptPdfPath ?? null,
+      createdAt: payment.createdAt?.toISOString() ?? '',
+    };
+  });
 }
 
 export async function deletePayment(
@@ -336,37 +339,27 @@ export async function deletePayment(
       id: paymentId,
       subcontract: { project: { organizationId } },
     },
-    include: { subcontract: true },
+    select: { subcontractId: true },
   });
   if (!payment) return null;
 
-  const newPaidAmount = new Decimal(
-    payment.subcontract.paidAmount ?? 0
-  ).sub(payment.amount);
+  return prisma.$transaction(async (tx) => {
+    const subcontract = await lockSubcontract(tx, payment.subcontractId, organizationId);
+    if (!subcontract) return null;
 
-  await prisma.$transaction(async (tx) => {
+    const deleted = await tx.subcontractPayment.deleteMany({
+      where: { id: paymentId, subcontractId: payment.subcontractId },
+    });
+    if (deleted.count === 0) return null; // otra petición lo borró mientras esperábamos
     await tx.financialMovement.deleteMany({
       where: {
         type: 'subcontract',
         referenceId: paymentId,
         organizationId,
-        projectId: payment.subcontract.projectId,
+        projectId: subcontract.project.id,
       },
     });
-    await tx.subcontractPayment.deleteMany({
-      where: {
-        id: paymentId,
-        subcontract: { project: { organizationId } },
-      },
-    });
-    await tx.subcontract.updateMany({
-      where: {
-        id: payment.subcontractId,
-        project: { organizationId },
-      },
-      data: { paidAmount: newPaidAmount },
-    });
+    await refreshPaidAmount(tx, payment.subcontractId);
+    return { deleted: true };
   });
-
-  return { deleted: true };
 }

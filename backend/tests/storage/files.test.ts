@@ -21,6 +21,12 @@ jest.mock("../../src/core/organizations/organizationAccess", () => ({
       ? { organizationId, role: "admin" }
       : null,
 }));
+// El puesto de la prueba (admin) tiene todos los permisos; las reglas por puesto se prueban en
+// tests/security/fieldAndFilePermission.test.ts.
+jest.mock("../../src/modules/permissions/permissions.service", () => ({
+  findRolePermissionWithOrgFallback: async () => ({ canView: true }),
+}));
+jest.mock("../../src/core/db/prisma", () => ({ prisma: {} }));
 
 process.env.FILES_SIGNING_SECRET = "secreto-de-pruebas-con-mas-de-32-caracteres";
 

@@ -18,7 +18,7 @@ type Project = {
   name: string;
   clientName: string;
   location: string | null;
-  budgetAmount: number | string;
+  budgetAmount?: number | string;
   startDate: string | null;
   endDate: string | null;
   status: string;
@@ -221,12 +221,14 @@ export default function ProjectsPage() {
                       </p>
                     )}
                   </div>
-                  <div className="text-right">
-                    <p className="font-medium text-tuvia-dark">
-                      {formatCurrency(proj.budgetAmount)}
-                    </p>
-                    <p className="text-xs text-tuvia-dark/50">Presupuesto</p>
-                  </div>
+                  {proj.budgetAmount != null && (
+                    <div className="text-right">
+                      <p className="font-medium text-tuvia-dark">
+                        {formatCurrency(proj.budgetAmount)}
+                      </p>
+                      <p className="text-xs text-tuvia-dark/50">Presupuesto</p>
+                    </div>
+                  )}
                 </div>
               </CardContainer>
             </AppLink>

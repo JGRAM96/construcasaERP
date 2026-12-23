@@ -6,7 +6,7 @@
  * - Sin conexión no se encola nada: se lanza un error y el formulario conserva lo capturado
  */
 
-import { accessFetch, notifySessionExpired } from "@/lib/accessFetch";
+import { accessFetch, notifySessionExpired, unconfirmedSaveError } from "@/lib/accessFetch";
 import {
   PLAN_UPGRADE_NEEDED_EVENT,
   PLAN_FEATURE_LOCKED_EVENT,
@@ -22,15 +22,51 @@ export interface ApiClientOptions {
   organizationId?: string;
   /** POST que no guarda nada (p. ej. pedir una URL firmada): cambia el aviso sin conexión. */
   readOnly?: boolean;
+  /** Formularios que crean dinero o pedidos: reintentar lo mismo no lo duplica. */
+  idempotency?: IdempotencySlot;
 }
 
-function buildHeaders(init: RequestInit, options?: ApiClientOptions): Headers {
+/** Clave del envío pendiente de un formulario. Crear con `useState(createIdempotencySlot)`, una por acción. */
+export interface IdempotencySlot {
+  /** Misma clave mientras el contenido no cambie y no se haya confirmado el guardado. */
+  keyFor(content: string): string;
+  /** El servidor confirmó: el siguiente envío, aunque sea igual, es una operación nueva. */
+  confirm(): void;
+}
+
+function newUuid(): string {
+  // randomUUID no existe si la página se abre por http en la red local.
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
+export function createIdempotencySlot(): IdempotencySlot {
+  let pending: { content: string; key: string } | null = null;
+  return {
+    keyFor(content) {
+      if (pending?.content !== content) pending = { content, key: newUuid() };
+      return pending.key;
+    },
+    confirm() {
+      pending = null;
+    },
+  };
+}
+
+function buildHeaders(path: string, init: RequestInit, options?: ApiClientOptions): Headers {
   const headers = new Headers(init.headers ?? {});
   if (options?.organizationId) {
     headers.set("X-Organization-Id", options.organizationId);
   }
   if (!headers.has("Content-Type") && init.body) {
     headers.set("Content-Type", "application/json");
+  }
+  if (options?.idempotency) {
+    const content = [options.organizationId, init.method, path, init.body].join("\n");
+    headers.set("Idempotency-Key", options.idempotency.keyFor(content));
   }
   return headers;
 }
@@ -43,8 +79,8 @@ async function send(
   const url = path.startsWith("http") ? path : `${API_URL}${path}`;
   const res = await accessFetch(
     url,
-    { ...init, headers: buildHeaders(init, options) },
-    { readOnly: options?.readOnly }
+    { ...init, headers: buildHeaders(path, init, options) },
+    { readOnly: options?.readOnly, idempotent: options?.idempotency !== undefined }
   );
   if (res.status === 401) notifySessionExpired();
   return res;
@@ -60,6 +96,9 @@ async function request<T>(
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
     const unavailable = res.status === 502 || res.status === 503 || res.status === 504;
+    const explained = Boolean((errBody as { message?: string } | null)?.message);
+    // Lo contestó el proxy (5xx sin nuestro mensaje): la API pudo haber guardado.
+    if (options?.idempotency && res.status >= 502 && !explained) throw unconfirmedSaveError();
     const message =
       (errBody as { message?: string })?.message ||
       (errBody as { error?: string })?.error ||
@@ -88,7 +127,14 @@ async function request<T>(
     throw err;
   }
 
-  const text = await res.text();
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    if (options?.idempotency) throw unconfirmedSaveError(); // se cortó a media respuesta
+    throw err;
+  }
+  options?.idempotency?.confirm();
   if (!text) return {} as T;
   return JSON.parse(text) as T;
 }

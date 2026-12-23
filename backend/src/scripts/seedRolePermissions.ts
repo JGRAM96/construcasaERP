@@ -33,6 +33,7 @@ const RESOURCES = [
   "materials",
   "organization",
   "financial",
+  "worker_documents",
 ] as const;
 
 /** Admin: all flags true por recurso salvo excepciones explícitas abajo. */
@@ -142,6 +143,13 @@ const PERMISSION_MATRIX = {
       canDelete: false,
       canApprove: false,
     },
+    worker_documents: {
+      canView: false,
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+      canApprove: false,
+    },
   },
   compras: {
     workers: {
@@ -217,6 +225,13 @@ const PERMISSION_MATRIX = {
     },
     financial: {
       canView: true,
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+      canApprove: false,
+    },
+    worker_documents: {
+      canView: false,
       canCreate: false,
       canEdit: false,
       canDelete: false,

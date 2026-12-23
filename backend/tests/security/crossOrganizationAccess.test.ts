@@ -84,6 +84,7 @@ jest.mock("../../src/core/plans/ensureActiveSubscription", () => ({
 
 jest.mock("../../src/core/middleware/requirePermission", () => ({
   requirePermission: () => (_req: any, _res: any, next: any) => next(),
+  hasPermission: async () => true,
 }));
 
 jest.mock("../../src/core/plans/planGuard", () => {

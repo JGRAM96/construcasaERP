@@ -28,6 +28,7 @@ import {
   getPayrollContractWarningsHandler,
   ensurePayrollPrecheckContractsHandler,
 } from './payroll.controller';
+import { hideWorkerPrivateFields } from '../../../core/middleware/fieldPermission';
 
 /** Plan guard necesita `contract_type` en body (categoría laboral). */
 function mergeLaboralContractTypeForPlan(
@@ -56,6 +57,7 @@ projectPayrollRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  hideWorkerPrivateFields,
   getPayrollContractWarningsHandler
 );
 projectPayrollRouter.post(
@@ -77,6 +79,7 @@ projectPayrollRouter.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canCreate'),
+  hideWorkerPrivateFields,
   generatePayrollHandler
 );
 projectPayrollRouter.post(
@@ -86,6 +89,7 @@ projectPayrollRouter.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canEdit'),
+  hideWorkerPrivateFields,
   replacePayrollHandler
 );
 projectPayrollRouter.get(
@@ -95,6 +99,7 @@ projectPayrollRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  hideWorkerPrivateFields,
   listPayrollsHandler
 );
 
@@ -111,6 +116,7 @@ payrollRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  hideWorkerPrivateFields,
   listAllPayrollsHandler
 );
 payrollRouter.get(
@@ -120,6 +126,7 @@ payrollRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  hideWorkerPrivateFields,
   listAllPayrollsHandler
 );
 payrollRouter.post(
@@ -129,6 +136,7 @@ payrollRouter.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canCreate'),
+  hideWorkerPrivateFields,
   generatePayrollForceHandler
 );
 payrollRouter.post(
@@ -195,6 +203,7 @@ payrollRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  hideWorkerPrivateFields,
   getPayrollHandler
 );
 payrollRouter.patch(
@@ -204,6 +213,7 @@ payrollRouter.patch(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canEdit'),
+  hideWorkerPrivateFields,
   updatePayrollItemsHandler
 );
 payrollRouter.post(
@@ -213,5 +223,6 @@ payrollRouter.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canEdit'),
+  hideWorkerPrivateFields,
   closePayrollHandler
 );

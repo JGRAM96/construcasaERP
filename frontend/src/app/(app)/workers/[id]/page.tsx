@@ -43,7 +43,7 @@ type WorkerProfile = {
   id: string;
   name: string;
   position: string;
-  weeklySalary: number | string;
+  weeklySalary?: number | string;
   rfc?: string | null;
   curp?: string | null;
   nss?: string | null;
@@ -70,6 +70,11 @@ export default function WorkerProfilePage() {
   const params = useParams();
   const router = useAppRouter();
   const { organizationId } = useUserRole();
+  const { permissions: p, loading: permissionsLoading } = usePermissions();
+  const canViewContracts = p.contracts.canView;
+  /** Sueldo, CURP, RFC, NSS y documentos: la API no los envía sin este permiso. */
+  const canViewPrivate = p.worker_documents.canView;
+  const canEditPrivate = canViewPrivate && p.worker_documents.canEdit;
   const id = typeof params.id === "string" ? params.id : "";
   const opts = useMemo(() => getApiOptions(organizationId), [organizationId]);
   const {
@@ -81,7 +86,7 @@ export default function WorkerProfilePage() {
   } = useWorkerProfileQuery<WorkerProfile, WorkerContractHistoryItem>(
     organizationId,
     id || null,
-    { enabled: id.length > 0 }
+    { enabled: id.length > 0 && !permissionsLoading, includeContracts: canViewContracts }
   );
   const worker = profileBundle?.profile ?? null;
   const workerContractHistory = profileBundle?.workerContracts ?? [];
@@ -91,7 +96,6 @@ export default function WorkerProfilePage() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const { permissions: p } = usePermissions();
   const canEditWorker = p.workers.canEdit;
   const canCreateContracts = p.contracts.canCreate;
 
@@ -184,7 +188,7 @@ export default function WorkerProfilePage() {
   const handleSave = async (data: {
     name: string;
     position: string;
-    weeklySalary: string;
+    weeklySalary?: string;
     nss?: string;
     rfc?: string;
     curp?: string;
@@ -198,10 +202,12 @@ export default function WorkerProfilePage() {
         {
           name: data.name.trim(),
           position: data.position.trim(),
-          weeklySalary: parseFloat(data.weeklySalary) || 0,
-          nss: data.nss?.trim() || null,
-          rfc: data.rfc?.trim() || null,
-          curp: data.curp?.trim() || null,
+          ...(canEditPrivate && {
+            weeklySalary: parseFloat(data.weeklySalary ?? "") || 0,
+            nss: data.nss?.trim() || null,
+            rfc: data.rfc?.trim() || null,
+            curp: data.curp?.trim() || null,
+          }),
         },
         opts
       );
@@ -379,6 +385,7 @@ export default function WorkerProfilePage() {
               <User className="w-4 h-4 shrink-0" />
               Ficha
             </button>
+            {canViewContracts && (
             <button
               type="button"
               role="tab"
@@ -398,6 +405,7 @@ export default function WorkerProfilePage() {
                 </span>
               )}
             </button>
+            )}
           </div>
 
           {activeTab === "profile" && (
@@ -410,14 +418,18 @@ export default function WorkerProfilePage() {
                 <span className="text-sm text-tuvia-dark/60 block">Puesto</span>
                 <span className="font-medium">{worker.position}</span>
               </div>
+              {canViewPrivate && (
+                <>
               <div>
                 <span className="text-sm text-tuvia-dark/60 block">Salario semanal</span>
-                <span>{formatMoney(worker.weeklySalary)}</span>
+                <span>{formatMoney(worker.weeklySalary ?? 0)}</span>
               </div>
               <div>
                 <span className="text-sm text-tuvia-dark/60 block">NSS</span>
                 <span>{worker.nss || "—"}</span>
               </div>
+                </>
+              )}
               {worker.rfc && (
                 <div>
                   <span className="text-sm text-tuvia-dark/60 block">RFC</span>
@@ -431,6 +443,7 @@ export default function WorkerProfilePage() {
                 </div>
               )}
 
+              {canViewPrivate && (
               <div>
                 <span className="text-sm text-tuvia-dark/60 block mb-2">Documentos</span>
                 <button
@@ -442,6 +455,7 @@ export default function WorkerProfilePage() {
                   Ver documentos
                 </button>
               </div>
+              )}
 
               {worker.assignments && worker.assignments.length > 0 && (
                 <div>
@@ -463,7 +477,7 @@ export default function WorkerProfilePage() {
             </div>
           )}
 
-          {activeTab === "contracts" && (
+          {canViewContracts && activeTab === "contracts" && (
             <div className="space-y-6">
               {canCreateContracts && (
                 <div className="rounded-lg border border-dashed border-tuvia-primary/30 bg-tuvia-primary/5 p-4 space-y-3">
@@ -632,7 +646,7 @@ export default function WorkerProfilePage() {
                                 ) : (
                                   <span className="text-tuvia-dark/45 text-sm">Sin archivo</span>
                                 )}
-                                {canEditWorker && (
+                                {canEditPrivate && (
                                   <button
                                     type="button"
                                     onClick={() => openSignedFilePicker(row.id)}
@@ -676,7 +690,7 @@ export default function WorkerProfilePage() {
           workerId={worker.id}
           organizationId={organizationId}
           onDocumentUploaded={load}
-          canUpload={canEditWorker}
+          canUpload={canEditPrivate}
           onClose={() => setDocumentsOpen(false)}
         />
       )}
@@ -689,6 +703,7 @@ export default function WorkerProfilePage() {
           onClose={() => setEditOpen(false)}
           saving={saving}
           canEditWorkers={canEditWorker}
+          canEditPrivate={canEditPrivate}
         />
       )}
     </div>
@@ -702,6 +717,7 @@ function EditWorkerModal({
   onClose,
   saving,
   canEditWorkers,
+  canEditPrivate,
 }: {
   worker: WorkerProfile;
   formatMoney: (n: number | string) => string;
@@ -716,6 +732,7 @@ function EditWorkerModal({
   onClose: () => void;
   saving: boolean;
   canEditWorkers: boolean;
+  canEditPrivate: boolean;
 }) {
   const [name, setName] = useState(worker.name);
   const [position, setPosition] = useState(worker.position);
@@ -779,6 +796,8 @@ function EditWorkerModal({
               required
             />
           </div>
+          {canEditPrivate && (
+            <>
           <div>
             <label className="text-sm font-medium text-tuvia-dark block mb-1">Salario semanal</label>
             <input
@@ -817,6 +836,8 @@ function EditWorkerModal({
               className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-tuvia-dark"
             />
           </div>
+            </>
+          )}
           <div className="flex gap-3 pt-2">
             <button
               type="button"

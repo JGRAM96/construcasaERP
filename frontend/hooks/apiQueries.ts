@@ -78,8 +78,9 @@ export type WorkerProfileBundle<TProfile = unknown, TContract = unknown> = {
 export function useWorkerProfileQuery<TProfile, TContract>(
   organizationId: string | null | undefined,
   workerId: string | null | undefined,
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean; includeContracts?: boolean }
 ): UseQueryResult<WorkerProfileBundle<TProfile, TContract>, Error> {
+  const includeContracts = options?.includeContracts !== false;
   const hasId = Boolean(workerId);
   return useQuery({
     queryKey: queryKeys.workerProfile(organizationId, workerId ?? ""),
@@ -87,10 +88,12 @@ export function useWorkerProfileQuery<TProfile, TContract>(
       const o = getApiOptions(organizationId);
       const [profile, history] = await Promise.all([
         apiClient.get<TProfile>(`/workers/${workerId}`, o),
-        apiClient.get<{ workerContracts: TContract[] }>(
-          `/workers/${workerId}/contracts`,
-          o
-        ),
+        includeContracts
+          ? apiClient.get<{ workerContracts: TContract[] }>(
+              `/workers/${workerId}/contracts`,
+              o
+            )
+          : Promise.resolve({ workerContracts: [] as TContract[] }),
       ]);
       return {
         profile,

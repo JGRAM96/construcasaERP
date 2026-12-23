@@ -20,7 +20,7 @@ al_salir() {
 }
 trap al_salir EXIT
 
-ID=$(ultima_copia)
+ID=$(ultima_copia antes-restaurar)
 [ -n "$ID" ] || morir "no hay ningún respaldo en $RESTIC_REPOSITORY"
 log "Descargando la copia $ID…"
 extraer_respaldo "$ID" "$TMP"
@@ -43,19 +43,7 @@ docker exec -i "$CONT" pg_restore -U postgres -d "$PRUEBA_DB" --no-owner --no-pr
 docker exec -i "$CONT" psql -U postgres -d "$PRUEBA_DB" -X -q -At -v ON_ERROR_STOP=1 \
   <<<"$SQL_CONTEOS" > "$TMP/restaurado.txt"
 
-# Cada tabla debe tener las filas que había al respaldar (entre el conteo previo y el posterior al volcado).
-awk -F'|' '
-  NR == FNR { if ($1 == "tabla") { a[$2] = $3 + 0; d[$2] = $4 + 0 }; next }
-  { t = $1; n = $2 + 0; visto[t] = 1
-    if (!(t in a)) { print "  tabla inesperada: " t; mal++; next }
-    lo = a[t] < d[t] ? a[t] : d[t]; hi = a[t] > d[t] ? a[t] : d[t]
-    if (n < lo || n > hi) { print "  " t ": " n " filas, se esperaban " lo (hi > lo ? "-" hi : ""); mal++ }
-    total++; filas += n }
-  END {
-    for (t in a) if (!(t in visto)) { print "  falta la tabla " t; mal++ }
-    print "Tablas comparadas: " total + 0 ", filas: " filas + 0 ", diferencias: " mal + 0
-    exit (mal > 0 || total == 0) }
-' "$MANIFIESTO" "$TMP/restaurado.txt" || morir "la base restaurada no coincide"
+comparar_conteos "$MANIFIESTO" "$TMP/restaurado.txt" || morir "la base restaurada no coincide"
 
 n=$(contar_archivos "$ARCHIVOS")
 antes=$(sed -n 's/^archivos_antes=//p' "$MANIFIESTO")
@@ -64,6 +52,15 @@ lo=$((antes < despues ? antes : despues))
 hi=$((antes > despues ? antes : despues))
 echo "Archivos recuperados: $n (al respaldar: $antes → $despues)"
 if [ "$n" -lt "$lo" ] || [ "$n" -gt "$hi" ]; then morir "el número de archivos no coincide"; fi
+
+psql_temporal() { docker exec -i "$CONT" psql -U postgres -d "$PRUEBA_DB" -X -q -At -v ON_ERROR_STOP=1; }
+listar_refs psql_temporal > "$TMP/refs.txt"
+refs_faltantes "$ARCHIVOS" < "$TMP/refs.txt" > "$TMP/faltantes.txt"
+echo "Archivos que la base menciona: $(wc -l < "$TMP/refs.txt" | tr -d ' '), faltantes en la copia: $(wc -l < "$TMP/faltantes.txt" | tr -d ' ')"
+if [ -s "$TMP/faltantes.txt" ]; then
+  head -10 "$TMP/faltantes.txt"
+  morir "la copia está INCOMPLETA: faltan archivos"
+fi
 
 estado_set ultima_prueba "$(date +%s)"
 log "PRUEBA CORRECTA: el respaldo $ID se puede restaurar."

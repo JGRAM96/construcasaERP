@@ -16,8 +16,7 @@ import { recordWorkerContractHistory } from '../../construction/workers/workerCo
 import { pdfService } from '../../pdf/services/pdf.service';
 import { buildVariableMap } from './contractVariables.service';
 import {
-  generateSequentialContractId,
-  uploadContractPdfToStorage,
+  saveContractWithFolio,
 } from './contracts.service';
 import { logAppInfo, logAppWarn } from '../../../core/logging/logger';
 
@@ -255,16 +254,8 @@ export async function generateCustomTemplateContract(
   }
 
   const filledHtml = renderTemplate(customTemplate.html, variables);
-  const newContractId = await generateSequentialContractId(organizationId);
   const pdfBuffer = await pdfService.generateSingleLaborContractPdf(filledHtml, {
     rawHtml: true,
-  });
-
-  const pathPrefix = `${organizationId}/${workerId}`;
-  const { publicUrl: storageUrl } = await uploadContractPdfToStorage({
-    pathPrefix,
-    fileName: `${newContractId}.pdf`,
-    pdfBuffer,
   });
 
   await prisma.user.upsert({
@@ -283,18 +274,28 @@ export async function generateCustomTemplateContract(
     ...(payrollId ? { payrollId } : {}),
   };
 
-  const newRow = await prisma.contract.create({
-    data: {
-      contractId: newContractId,
-      contractType: 'custom_template',
-      formData: formDataToStore as object,
-      contractText: filledHtml,
-      pdfPath: storageUrl,
-      userId,
-      organizationId,
-      workerId,
-      projectId,
-    },
+  const {
+    contractId: newContractId,
+    storageUrl,
+    record: newRow,
+  } = await saveContractWithFolio({
+    organizationId,
+    pathPrefix: `${organizationId}/${workerId}`,
+    pdfBuffer,
+    persist: (contractId, storageUrl) =>
+      prisma.contract.create({
+        data: {
+          contractId,
+          contractType: 'custom_template',
+          formData: formDataToStore as object,
+          contractText: filledHtml,
+          pdfPath: storageUrl,
+          userId,
+          organizationId,
+          workerId,
+          projectId,
+        },
+      }),
   });
 
   await recordWorkerContractHistory({

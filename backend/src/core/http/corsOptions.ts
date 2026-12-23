@@ -62,7 +62,7 @@ export function buildCorsOptions(): cors.CorsOptions {
     allowedHeaders: [
       "Content-Type",
       "Authorization",
-      "X-Organization-Id",
+      "X-Organization-Id", "Idempotency-Key",
       "x-organization-id",
     ],
     exposedHeaders: [

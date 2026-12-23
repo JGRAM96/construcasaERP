@@ -22,7 +22,7 @@ import {
 import { CardContainer } from "@/components/ui/CardContainer";
 import { StatCard } from "@/components/ui/StatCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, createIdempotencySlot } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
 import { usePermissions, useUserRole } from "@/hooks/useUserRole";
 import { useOrganizationPlan } from "@/hooks/useUserPlan";
@@ -162,7 +162,7 @@ type Project = {
   name: string;
   clientName: string;
   location: string | null;
-  budgetAmount: number | string;
+  budgetAmount?: number | string;
   contractExtensionAmount?: number | string | null;
   startDate: string | null;
   endDate: string | null;
@@ -262,6 +262,8 @@ export default function ProjectDashboardPage() {
   const [markPaidAmount, setMarkPaidAmount] = useState("");
   const [markPaidSubmitting, setMarkPaidSubmitting] = useState(false);
   const [markPaidError, setMarkPaidError] = useState<string | null>(null);
+  const [incomeIdempotency] = useState(createIdempotencySlot);
+  const [markPaidIdempotency] = useState(createIdempotencySlot);
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [costHistory, setCostHistory] = useState<CostHistoryWeek[]>([]);
   const [costHistoryLoading, setCostHistoryLoading] = useState(false);
@@ -366,7 +368,7 @@ export default function ProjectDashboardPage() {
           subtype: incomeForm.subtype,
           concept: incomeForm.concept.trim(),
         },
-        opts
+        { ...opts, idempotency: incomeIdempotency }
       );
       setIncomeSuccess(true);
       setIncomeForm({ amount: "", subtype: "anticipo", concept: "" });
@@ -396,7 +398,7 @@ export default function ProjectDashboardPage() {
       await apiClient.post(
         `/projects/${id}/estimations/${markPaidEstimation.id}/mark-paid`,
         { amount: amountNum },
-        opts
+        { ...opts, idempotency: markPaidIdempotency }
       );
       setEstimations((prev) =>
         prev.map((est) =>
@@ -694,7 +696,7 @@ export default function ProjectDashboardPage() {
         })()}
 
         {/* Collected vs budget bar */}
-        {(() => {
+        {perm.financial.canView && (() => {
           const budget = Number(project.budgetAmount) || 0;
           const extension = Number(project.contractExtensionAmount ?? 0) || 0;
           const total = budget + extension;

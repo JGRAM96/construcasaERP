@@ -183,12 +183,20 @@ export async function inviteUserHandler(req: Request, res: Response): Promise<vo
 
     const body = req.body as { email?: string; role?: string };
     const email = body.email?.trim();
-    const role = body.role?.trim() || 'member';
+    const role = body.role?.trim();
 
     if (!email) {
       res.status(400).json({
         error: 'Validation error',
         message: 'email is required',
+      });
+      return;
+    }
+
+    if (!role) {
+      res.status(400).json({
+        error: 'Validation error',
+        message: 'Elige el puesto de la persona (role es requerido).',
       });
       return;
     }

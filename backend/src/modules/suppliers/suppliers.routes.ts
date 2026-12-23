@@ -18,6 +18,7 @@ import {
   deleteSupplierHandler,
 } from './suppliers.controller';
 
+
 export const suppliersRouter = Router();
 
 suppliersRouter.get(
@@ -36,6 +37,7 @@ suppliersRouter.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('orders', 'canView'),
   listSuppliersHandler
 );
 
@@ -45,6 +47,7 @@ suppliersRouter.post(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('orders', 'canApprove'),
   createSupplierHandler
 );
 
@@ -54,6 +57,7 @@ suppliersRouter.patch(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('orders', 'canApprove'),
   patchSupplierHandler
 );
 
@@ -63,5 +67,6 @@ suppliersRouter.delete(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('orders', 'canApprove'),
   deleteSupplierHandler
 );

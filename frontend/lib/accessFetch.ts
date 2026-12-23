@@ -10,6 +10,9 @@ export const SESSION_OK_EVENT = "tuvia:session-ok";
 export const OFFLINE_SAVE_EVENT = "tuvia:offline-save";
 
 export const OFFLINE_SAVE_MESSAGE = "Sin conexión. No se guardó; vuelve a intentarlo.";
+/** Solo para envíos con Idempotency-Key: la respuesta pudo perderse después de guardar. */
+export const UNCONFIRMED_SAVE_MESSAGE =
+  "No pudimos confirmar si se guardó. Vuelve a intentarlo: no se duplicará.";
 export const OFFLINE_READ_MESSAGE = "Sin conexión. No se pudo cargar; vuelve a intentarlo.";
 export const SESSION_EXPIRED_MESSAGE =
   "Tu sesión venció. No se completó la operación; vuelve a entrar e inténtalo de nuevo.";
@@ -29,8 +32,14 @@ export class SessionExpiredError extends Error {
   }
 }
 
-function emit(name: string): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(name));
+function emit(name: string, detail?: string): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+/** Muestra el aviso global y devuelve el error que debe recibir el formulario. */
+export function unconfirmedSaveError(): OfflineError {
+  emit(OFFLINE_SAVE_EVENT, UNCONFIRMED_SAVE_MESSAGE);
+  return new OfflineError(UNCONFIRMED_SAVE_MESSAGE);
 }
 
 export function notifySessionExpired(): void {
@@ -40,7 +49,7 @@ export function notifySessionExpired(): void {
 export async function accessFetch(
   url: string,
   init: RequestInit = {},
-  options?: { readOnly?: boolean }
+  options?: { readOnly?: boolean; idempotent?: boolean }
 ): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
   const isWrite = !options?.readOnly && method !== "GET" && method !== "HEAD";
@@ -50,7 +59,8 @@ export async function accessFetch(
     res = await fetch(url, { ...init, credentials: "include", redirect: "manual" });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") throw err;
-    if (isWrite) emit(OFFLINE_SAVE_EVENT);
+    if (isWrite && options?.idempotent) throw unconfirmedSaveError();
+    if (isWrite) emit(OFFLINE_SAVE_EVENT, OFFLINE_SAVE_MESSAGE);
     throw new OfflineError(isWrite ? OFFLINE_SAVE_MESSAGE : OFFLINE_READ_MESSAGE);
   }
 

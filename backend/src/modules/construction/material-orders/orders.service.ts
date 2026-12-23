@@ -7,15 +7,22 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../../../core/db/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
-import { MaterialOrderStatus } from '@prisma/client';
+import type { MaterialOrderStatus, Prisma } from '@prisma/client';
+import { ApiError } from '../../../core/http/apiError';
+import { ErrorCodes } from '../../../core/http/errorCodes';
+import { idempotentTransaction } from '../../../core/http/idempotency';
 import { serializeMoney } from '../../../core/money/serializeMoney';
 import { financialMovementKeysFromProject } from '../financialMovementProjectScope';
 import {
   getPaymentSummariesForOrders,
   attachPaymentSummaryToOrder,
   computeOrderTotalCeiling,
+  lockOrder,
+  sumOrderPayments,
   type OrderPaymentSummary,
 } from '../../suppliers/supplierPayments.service';
+import { parsePositiveMoney } from '../../suppliers/moneyInput';
+import type { UploadedFile } from '../../suppliers/uploadedFile';
 
 function mapOrderItemForApi(item: { quantity: unknown } & Record<string, unknown>) {
   return {
@@ -50,12 +57,11 @@ function mapMaterialOrderRow(order: {
 
 async function withPaymentSummary<T extends { id: string }>(
   organizationId: string,
-  order: T | null
+  order: T | null,
+  db?: Prisma.TransactionClient
 ): Promise<(T & OrderPaymentSummary) | null> {
   if (!order) return null;
-  const summaries = await getPaymentSummariesForOrders(organizationId, [
-    order.id,
-  ]);
+  const summaries = await getPaymentSummariesForOrders(organizationId, [order.id], db);
   return attachPaymentSummaryToOrder(order, summaries);
 }
 
@@ -94,7 +100,8 @@ export interface AddInvoiceInput {
   /** Proveedor del catálogo (obligatorio) */
   supplierId: string;
   totalAmount: number | string;
-  invoiceFileUrl?: string | null;
+  /** Archivo subido en esta misma petición. */
+  file: UploadedFile | null;
 }
 
 const VALID_STATUSES: MaterialOrderStatus[] = [
@@ -323,33 +330,18 @@ export async function createOrderMulti(
 
   if (validItems.length === 0) return null;
 
-  const order = await prisma.materialOrder.create({
-    data: {
-      projectId,
-      createdById: userId,
-      notes: input.notes?.trim() ?? null,
-    },
+  return idempotentTransaction(201, async (tx) => {
+    const created = await tx.materialOrder.create({
+      data: {
+        projectId,
+        createdById: userId,
+        notes: input.notes?.trim() ?? null,
+        items: { create: validItems },
+      },
+      select: ORDER_DETAIL_SELECT,
+    });
+    return withPaymentSummary(organizationId, mapMaterialOrderRow(created), tx);
   });
-
-  await prisma.materialOrderItem.createMany({
-    data: validItems.map((i) => ({
-      orderId: order.id,
-      materialName: i.materialName,
-      unit: i.unit,
-      quantity: i.quantity,
-      note: i.note,
-    })),
-  });
-
-  const created = await prisma.materialOrder.findFirst({
-    where: {
-      id: order.id,
-      project: { organizationId },
-    },
-    select: ORDER_DETAIL_SELECT,
-  });
-  const mappedNew = mapMaterialOrderRow(created);
-  return withPaymentSummary(organizationId, mappedNew);
 }
 
 /**
@@ -357,16 +349,18 @@ export async function createOrderMulti(
  */
 async function getOrderWithProjectAccess(
   orderId: string,
-  organizationId: string
+  organizationId: string,
+  db: Prisma.TransactionClient = prisma
 ) {
-  return prisma.materialOrder.findFirst({
+  return db.materialOrder.findFirst({
     where: {
       id: orderId,
       project: { organizationId },
     },
     include: {
       project: { select: { id: true, organizationId: true } },
-      purchase: { select: { id: true, totalAmount: true, supplierId: true } },
+      purchase: { select: { id: true, invoiceUrl: true } },
+      order_invoices: { select: { total_amount: true } },
     },
   });
 }
@@ -385,189 +379,88 @@ async function resolveSupplierIdForOrg(
   return row;
 }
 
+export interface RegisterPurchaseInput {
+  totalAmount: number | string;
+  /** Archivo subido en esta misma petición. */
+  file: UploadedFile | null;
+  /** Ruta enviada por el cliente: solo se acepta si es la que ya tiene guardada esta compra. */
+  keepInvoiceUrl?: string | null;
+  /** `undefined` = no tocar; `null` o vacío = sin proveedor. */
+  supplierId?: string | null;
+}
+
 /**
  * Registers or updates a purchase for an order.
  * Create: cuando aún no hay compra registrada (cualquier estado del pedido).
- * Update: cuando ya existe `MaterialPurchase` (editar compra).
+ * Update: cuando ya existe `MaterialPurchase` (editar compra). Sin archivo nuevo conserva la factura guardada.
  * RBAC: requires canApprove on orders (compras or admin).
  */
 export async function registerPurchase(
   orderId: string,
   organizationId: string,
-  totalAmount: number | string,
-  invoiceUrl: string | null,
-  supplierId?: string | null | undefined
+  input: RegisterPurchaseInput
 ) {
-  const order = await getOrderWithProjectAccess(orderId, organizationId);
-  if (!order) return null;
-
-  const amount = new Decimal(
-    typeof totalAmount === 'string' ? parseFloat(totalAmount) || 0 : totalAmount
-  );
-  if (amount.lte(0)) {
-    return { error: 'totalAmount must be greater than 0' };
+  const amount = parsePositiveMoney(input.totalAmount);
+  if (!amount) {
+    return { error: 'totalAmount debe ser un número mayor que 0' };
   }
 
-  const invoiceUrlTrimmed = invoiceUrl?.trim() || null;
-
-  /** Si `supplierId` viene en el body, actualiza; si se omite en PATCH, no tocar columna. */
-  let supplierUpdatePayload: { supplierId?: string | null } = {};
-  let supplierFkForCreate: string | null = null;
+  let supplierId = input.supplierId;
   if (supplierId !== undefined) {
-    if (supplierId === null || (typeof supplierId === 'string' && supplierId.trim() === '')) {
-      supplierUpdatePayload = { supplierId: null };
-      supplierFkForCreate = null;
-    } else {
-      const supplierResolved = await resolveSupplierIdForOrg(organizationId, supplierId);
-      if (supplierResolved && 'error' in supplierResolved) {
-        return { error: supplierResolved.error };
-      }
-      const fk = (supplierResolved as { id: string }).id;
-      supplierUpdatePayload = { supplierId: fk };
-      supplierFkForCreate = fk;
-    }
+    const resolved = await resolveSupplierIdForOrg(organizationId, supplierId);
+    if (resolved && 'error' in resolved) return { error: resolved.error };
+    supplierId = resolved?.id ?? null;
   }
 
-  if (order.purchase) {
-    try {
-      const mapped = await prisma.$transaction(async (tx) => {
-        const purchaseUp = await tx.materialPurchase.updateMany({
-          where: {
-            orderId,
-            order: { project: { organizationId } },
-          },
-          data: {
-            totalAmount: amount,
-            invoiceUrl: invoiceUrlTrimmed,
-            ...supplierUpdatePayload,
-          },
-        });
-        if (purchaseUp.count === 0) {
-          return null;
-        }
+  return idempotentTransaction(200, async (tx) => {
+    if (!(await lockOrder(tx, orderId, organizationId))) return null;
+    const order = await getOrderWithProjectAccess(orderId, organizationId, tx);
+    if (!order) return null;
 
-        const ceilingFresh = await tx.materialOrder.findFirst({
-          where: { id: orderId, project: { organizationId } },
-          select: {
-            purchase: { select: { totalAmount: true } },
-            order_invoices: { select: { total_amount: true } },
-          },
-        });
-        if (ceilingFresh) {
-          const ceiling = computeOrderTotalCeiling(ceilingFresh);
-          const paidAgg = await tx.supplierPayment.aggregate({
-            where: { organizationId, purchaseOrderId: orderId },
-            _sum: { amount: true },
-          });
-          const paidSum = new Decimal(paidAgg._sum.amount ?? 0);
-          if (ceiling != null && paidSum.gt(ceiling)) {
-            throw new Error(
-              `PAYMENTS_EXCEED_ORDER_TOTAL:La suma de pagos registrados (${serializeMoney(
-                paidSum
-              )} MXN) supera el total del pedido tras este cambio (${serializeMoney(
-                ceiling
-              )} MXN).`
-            );
-          }
-        }
+    const savedInvoiceUrl = order.purchase?.invoiceUrl ?? null;
+    const keepInvoiceUrl = input.keepInvoiceUrl?.trim() || null;
+    if (!input.file && keepInvoiceUrl && keepInvoiceUrl !== savedInvoiceUrl) {
+      return { error: 'La factura indicada no es la guardada en este pedido. Sube el archivo PDF.' };
+    }
+    const data = {
+      totalAmount: amount,
+      invoiceUrl: input.file?.url ?? savedInvoiceUrl,
+      supplierId,
+    };
 
-        await tx.financialMovement.updateMany({
-          where: {
-            referenceId: orderId,
-            type: 'material',
-            organizationId,
-          },
-          data: { amount },
-        });
-        const updated = await tx.materialOrder.findFirst({
-          where: {
-            id: orderId,
-            project: { organizationId },
-          },
-          select: {
-            id: true,
-            status: true,
-            notes: true,
-            createdAt: true,
-            purchase: {
-              select: PURCHASE_API_SELECT,
-            },
-            order_invoices: {
-              orderBy: { created_at: 'asc' },
-              select: ORDER_INVOICES_SELECT,
-            },
-          },
-        });
-        return mapMaterialOrderRow(updated);
-      });
-      if (!mapped) return null;
-      return withPaymentSummary(organizationId, mapped);
-    } catch (e) {
-      if (
-        e instanceof Error &&
-        e.message.startsWith('PAYMENTS_EXCEED_ORDER_TOTAL:')
-      ) {
+    if (order.purchase) {
+      const ceiling = computeOrderTotalCeiling({ ...order, purchase: { totalAmount: amount } });
+      const paidSum = await sumOrderPayments(tx, orderId, organizationId);
+      if (ceiling != null && paidSum.gt(ceiling)) {
         return {
-          error: e.message.replace(/^PAYMENTS_EXCEED_ORDER_TOTAL:/, ''),
+          error: `La suma de pagos registrados (${serializeMoney(paidSum)} MXN) supera el total del pedido tras este cambio (${serializeMoney(ceiling)} MXN).`,
         };
       }
-      throw e;
+      await tx.materialPurchase.update({ where: { orderId }, data });
+      await tx.financialMovement.updateMany({
+        where: { referenceId: orderId, type: 'material', organizationId },
+        data: { amount },
+      });
+    } else {
+      await tx.materialPurchase.create({ data: { orderId, ...data } });
+      await tx.materialOrder.update({ where: { id: orderId }, data: { status: 'purchased' } });
+      await tx.financialMovement.create({
+        data: {
+          ...financialMovementKeysFromProject(order.project),
+          type: 'material',
+          referenceId: orderId,
+          concept: 'Compra materiales pedido',
+          amount,
+        },
+      });
     }
-  }
-
-  const mappedCreate = await prisma.$transaction(async (tx) => {
-    await tx.materialPurchase.create({
-      data: {
-        orderId,
-        totalAmount: amount,
-        invoiceUrl: invoiceUrlTrimmed,
-        supplierId: supplierFkForCreate,
-      },
-    });
-
-    const statusUp = await tx.materialOrder.updateMany({
-      where: {
-        id: orderId,
-        project: { organizationId },
-      },
-      data: { status: 'purchased' },
-    });
-    if (statusUp.count !== 1) {
-      throw new Error('No se pudo actualizar el pedido; reintenta o verifica permisos.');
-    }
-
-    await tx.financialMovement.create({
-      data: {
-        ...financialMovementKeysFromProject(order.project),
-        type: 'material',
-        referenceId: orderId,
-        concept: 'Compra materiales pedido',
-        amount: amount,
-      },
-    });
 
     const updated = await tx.materialOrder.findFirst({
-      where: {
-        id: orderId,
-        project: { organizationId },
-      },
-      select: {
-        id: true,
-        status: true,
-        notes: true,
-        createdAt: true,
-        purchase: {
-          select: PURCHASE_API_SELECT,
-        },
-        order_invoices: {
-          orderBy: { created_at: 'asc' },
-          select: ORDER_INVOICES_SELECT,
-        },
-      },
+      where: { id: orderId, project: { organizationId } },
+      select: ORDER_STATUS_RESULT_SELECT,
     });
-    return mapMaterialOrderRow(updated);
+    return withPaymentSummary(organizationId, mapMaterialOrderRow(updated), tx);
   });
-  return withPaymentSummary(organizationId, mappedCreate);
 }
 
 /**
@@ -637,16 +530,20 @@ export async function updateOrderStatus(
  * Prevents delete if status is 'approved', 'purchased', or 'invoiced'.
  */
 export async function deleteOrder(orderId: string, organizationId: string) {
-  const order = await getOrderWithProjectAccess(orderId, organizationId);
-  if (!order) return null;
+  return prisma.$transaction(async (tx) => {
+    if (!(await lockOrder(tx, orderId, organizationId))) return null;
+    const order = await getOrderWithProjectAccess(orderId, organizationId, tx);
+    if (!order) return null;
 
-  if (order.status === 'approved' || order.status === 'purchased' || order.status === 'invoiced') {
-    return {
-      error: 'No se puede eliminar un pedido aprobado, comprado o facturado',
-    };
-  }
+    if (order.status === 'approved' || order.status === 'purchased' || order.status === 'invoiced') {
+      return {
+        error: 'No se puede eliminar un pedido aprobado, comprado o facturado',
+      };
+    }
+    if ((await sumOrderPayments(tx, orderId, organizationId)).gt(0)) {
+      return { error: 'No se puede eliminar un pedido con pagos registrados' };
+    }
 
-  await prisma.$transaction(async (tx) => {
     await tx.financialMovement.deleteMany({
       where: {
         referenceId: orderId,
@@ -660,15 +557,14 @@ export async function deleteOrder(orderId: string, organizationId: string) {
         project: { organizationId },
       },
     });
+    return { deleted: true };
   });
-
-  return { deleted: true };
 }
 
 /**
  * Añade una factura (`order_invoices`) sin borrar las anteriores.
  * Requiere compra registrada (`MaterialPurchase`). Si el estado no es aún `invoiced`, pasa a `invoiced`.
- * Opcionalmente rellena `purchase.invoiceUrl` si aún vacío y hay URL en la factura.
+ * Rellena `purchase.invoiceUrl` si aún está vacío. El mismo archivo no entra dos veces al pedido (409).
  */
 export async function addOrderInvoice(
   orderId: string,
@@ -680,13 +576,9 @@ export async function addOrderInvoice(
     return { error: 'supplierId es requerido' };
   }
 
-  const amount = new Decimal(
-    typeof input.totalAmount === 'string'
-      ? parseFloat(input.totalAmount) || 0
-      : input.totalAmount
-  );
-  if (amount.lte(0) || !amount.isFinite()) {
-    return { error: 'totalAmount debe ser mayor que 0' };
+  const amount = parsePositiveMoney(input.totalAmount);
+  if (!amount) {
+    return { error: 'totalAmount debe ser un número mayor que 0' };
   }
 
   const supplier = await prisma.supplier.findFirst({
@@ -697,21 +589,33 @@ export async function addOrderInvoice(
     return { error: 'Proveedor no encontrado en la organización' };
   }
 
-  const order = await getOrderWithProjectAccess(orderId, organizationId);
-  if (!order) return null;
+  return idempotentTransaction(201, async (tx) => {
+    if (!(await lockOrder(tx, orderId, organizationId))) return null;
+    const order = await getOrderWithProjectAccess(orderId, organizationId, tx);
+    if (!order) return null;
 
-  if (!order.purchase) {
-    return {
-      error:
-        'Registre primero la compra del pedido antes de añadir facturas en order_invoices',
-    };
-  }
+    if (!order.purchase) {
+      return {
+        error:
+          'Registre primero la compra del pedido antes de añadir facturas en order_invoices',
+      };
+    }
 
-  const currentStatus = order.status as MaterialOrderStatus;
+    if (input.file) {
+      const repeated = await tx.order_invoices.findFirst({
+        where: { order_id: orderId, file_sha256: input.file.sha256 },
+        select: { total_amount: true, created_at: true },
+      });
+      if (repeated) {
+        const date = repeated.created_at.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' });
+        throw new ApiError(
+          409,
+          ErrorCodes.CONFLICT,
+          `Este mismo archivo ya está registrado como factura de este pedido (${date}, $${repeated.total_amount.toFixed(2)}). No se agregó otra vez.`
+        );
+      }
+    }
 
-  const invoiceUrl = input.invoiceFileUrl?.trim() ?? null;
-
-  const mappedInv = await prisma.$transaction(async (tx) => {
     await tx.order_invoices.create({
       data: {
         id: randomUUID(),
@@ -719,47 +623,22 @@ export async function addOrderInvoice(
         supplier: supplier.name,
         supplier_id: supplierId,
         total_amount: amount,
-        invoice_file_url: invoiceUrl,
+        invoice_file_url: input.file?.url ?? null,
+        file_sha256: input.file?.sha256 ?? null,
       },
     });
-
-    if (invoiceUrl) {
-      const existing = await tx.materialPurchase.findFirst({
+    if (input.file && !order.purchase.invoiceUrl) {
+      await tx.materialPurchase.update({
         where: { orderId },
-        select: { invoiceUrl: true },
+        data: { invoiceUrl: input.file.url },
       });
-      if (!existing?.invoiceUrl) {
-        await tx.materialPurchase.updateMany({
-          where: {
-            orderId,
-            order: { project: { organizationId } },
-          },
-          data: { invoiceUrl },
-        });
-      }
     }
 
-    if (currentStatus !== 'invoiced') {
-      const invUp = await tx.materialOrder.updateMany({
-        where: {
-          id: orderId,
-          project: { organizationId },
-        },
-        data: { status: 'invoiced' },
-      });
-      if (invUp.count !== 1) {
-        throw new Error('No se pudo actualizar el estado del pedido.');
-      }
-    }
-
-    const inv = await tx.materialOrder.findFirst({
-      where: {
-        id: orderId,
-        project: { organizationId },
-      },
+    const updated = await tx.materialOrder.update({
+      where: { id: orderId },
+      data: { status: 'invoiced' },
       select: ORDER_DETAIL_SELECT,
     });
-    return mapMaterialOrderRow(inv);
+    return withPaymentSummary(organizationId, mapMaterialOrderRow(updated), tx);
   });
-  return withPaymentSummary(organizationId, mappedInv);
 }

@@ -41,6 +41,7 @@ export const APP_RESOURCES = [
   "materials",
   "organization",
   "financial",
+  "worker_documents",
 ] as const;
 
 export type AppResource = (typeof APP_RESOURCES)[number];

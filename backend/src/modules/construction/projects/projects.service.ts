@@ -8,6 +8,8 @@ import { prisma } from '../../../core/db/prisma';
 import { runWithBypassOrganizationScope } from '../../../core/db/organizationContext';
 import { Decimal } from '@prisma/client/runtime/library';
 import { serializeMoney } from '../../../core/money/serializeMoney';
+import { idempotentTransaction } from '../../../core/http/idempotency';
+import { parsePositiveMoney } from '../../suppliers/moneyInput';
 import { calculateProjectCost } from './projectCost.service';
 import { financialMovementKeysFromProject } from '../financialMovementProjectScope';
 
@@ -233,39 +235,39 @@ export async function registerProjectIncome(
 
   const movementKeys = financialMovementKeysFromProject(project);
 
-  const amount = new Decimal(
-    typeof input.amount === 'string' ? parseFloat(input.amount) || 0 : input.amount
-  );
-  if (amount.lte(0)) {
+  const amount = parsePositiveMoney(input.amount);
+  if (!amount) {
     throw new Error('amount debe ser mayor a 0');
   }
 
-  const movement = await prisma.financialMovement.create({
-    data: {
-      ...movementKeys,
-      type: 'income',
-      subtype: input.subtype,
-      concept: input.concept.trim(),
-      amount,
-    },
-    select: {
-      id: true,
-      type: true,
-      subtype: true,
-      concept: true,
-      amount: true,
-      createdAt: true,
-    },
-  });
+  return idempotentTransaction(201, async (tx) => {
+    const movement = await tx.financialMovement.create({
+      data: {
+        ...movementKeys,
+        type: 'income',
+        subtype: input.subtype,
+        concept: input.concept.trim(),
+        amount,
+      },
+      select: {
+        id: true,
+        type: true,
+        subtype: true,
+        concept: true,
+        amount: true,
+        createdAt: true,
+      },
+    });
 
-  return {
-    id: movement.id,
-    type: movement.type,
-    subtype: movement.subtype,
-    concept: movement.concept,
-    amount: serializeMoney(movement.amount as Decimal | number | null),
-    createdAt: movement.createdAt.toISOString(),
-  };
+    return {
+      id: movement.id,
+      type: movement.type,
+      subtype: movement.subtype,
+      concept: movement.concept,
+      amount: serializeMoney(movement.amount as Decimal | number | null),
+      createdAt: movement.createdAt.toISOString(),
+    };
+  });
 }
 
 export interface FinancialMovementItem {

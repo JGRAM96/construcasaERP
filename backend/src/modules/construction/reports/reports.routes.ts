@@ -19,6 +19,7 @@ import {
   getWeeklySummaryHandler,
 } from './reports.controller';
 
+
 const router = Router();
 
 /**
@@ -46,6 +47,7 @@ router.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('payroll', 'canView'),
+  requirePermission('financial', 'canView'),
   getWeeklySummaryHandler
 );
 

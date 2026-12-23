@@ -10,7 +10,7 @@ import { CardContainer } from "@/components/ui/CardContainer";
 import { apiClient } from "@/lib/apiClient";
 import type { LocationCoords } from "@/components/maps/LocationPicker";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
-import { useUserRole } from "@/hooks/useUserRole";
+import { usePermissions, useUserRole } from "@/hooks/useUserRole";
 
 const LocationPicker = dynamic(
   () => import("@/components/maps/LocationPicker").then((m) => m.LocationPicker),
@@ -24,11 +24,11 @@ type Project = {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
-  budgetAmount: number | string;
+  budgetAmount?: number | string;
   startDate: string | null;
   endDate: string | null;
   status: string;
-  contractExtensionAmount: number | string | null;
+  contractExtensionAmount?: number | string | null;
   contractExtensionDays: number | null;
   residentUser?: { id: string; name: string | null; email: string } | null;
 };
@@ -45,6 +45,8 @@ export default function ProjectEditPage() {
   const router = useAppRouter();
   const id = params.id as string;
   const { organizationId } = useUserRole();
+  const { permissions: perm } = usePermissions();
+  const canViewAmounts = perm.financial.canView;
 
   const [project, setProject] = useState<Project | null>(null);
   const [orgUsers, setOrgUsers] = useState<OrgUser[]>([]);
@@ -148,7 +150,6 @@ export default function ProjectEditPage() {
       const payload: Record<string, unknown> = {
         name: name.trim(),
         clientName: clientName.trim(),
-        budgetAmount: budgetAmount ? parseFloat(budgetAmount) : 0,
         startDate: startDate.trim() || null,
         endDate: endDate.trim() || null,
         location: address.trim() || null,
@@ -156,10 +157,10 @@ export default function ProjectEditPage() {
         longitude,
         residentUserId: residentUserId || null,
       };
-      if (contractExtensionAmount.trim() !== "") {
+      // Sin este permiso la API no envía los montos: guardarlos aquí los borraría.
+      if (canViewAmounts) {
+        payload.budgetAmount = budgetAmount ? parseFloat(budgetAmount) : 0;
         payload.contractExtensionAmount = parseFloat(contractExtensionAmount) || null;
-      } else {
-        payload.contractExtensionAmount = null;
       }
       if (contractExtensionDays.trim() !== "") {
         payload.contractExtensionDays = parseInt(contractExtensionDays, 10) || null;
@@ -238,6 +239,7 @@ export default function ProjectEditPage() {
               required
             />
           </div>
+          {canViewAmounts && (
           <div>
             <label className="block text-sm font-medium text-tuvia-dark mb-1.5">Presupuesto (MXN)</label>
             <input
@@ -249,6 +251,7 @@ export default function ProjectEditPage() {
               className="w-full rounded-xl border border-slate-200 px-4 py-3"
             />
           </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-tuvia-dark mb-1.5">Fecha inicio</label>
@@ -292,6 +295,7 @@ export default function ProjectEditPage() {
           Ampliación de contrato
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {canViewAmounts && (
           <div>
             <label className="block text-sm font-medium text-tuvia-dark mb-1.5">Monto ampliación (MXN)</label>
             <input
@@ -304,6 +308,7 @@ export default function ProjectEditPage() {
               className="w-full rounded-xl border border-slate-200 px-4 py-3"
             />
           </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-tuvia-dark mb-1.5">Días ampliación</label>
             <input

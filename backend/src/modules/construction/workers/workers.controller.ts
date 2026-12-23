@@ -15,6 +15,7 @@ import {
   unassignWorkerFromProject,
   listAvailableWorkersForProject,
   upsertWorkerDocument,
+  WorkerFileError,
   uploadSignedWorkerContractFile,
 } from './workers.service';
 import { prisma } from '../../../core/db/prisma';
@@ -291,7 +292,7 @@ export async function uploadSignedWorkerContractHandler(
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes('10MB') || msg.includes('requerido')) {
+      if (e instanceof WorkerFileError) {
         res.status(400).json({ error: 'Validation error', message: msg });
         return;
       }
@@ -478,7 +479,7 @@ export async function upsertWorkerDocumentHandler(
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes('10MB')) {
+      if (e instanceof WorkerFileError) {
         res.status(400).json({
           error: 'Validation error',
           message: msg,

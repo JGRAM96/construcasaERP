@@ -152,9 +152,12 @@ const models = {
 
 const locks = new Map<string, Promise<void>>();
 
-/** Permisos por puesto reales: se leen de la siembra de 0_init. */
+/** Permisos por puesto reales: se leen de la siembra de las migraciones. */
 const rolePermissions = [
-  ...readFileSync(join(__dirname, "../../prisma/migrations/0_init/migration.sql"), "utf8").matchAll(
+  ...["0_init", "1_permisos"]
+    .map((m) => readFileSync(join(__dirname, `../../prisma/migrations/${m}/migration.sql`), "utf8"))
+    .join("\n")
+    .matchAll(
     /gen_random_uuid\(\), '(\w+)', '(\w+)', (\w+), (\w+), (\w+), (\w+), (\w+)\)/g
   ),
 ].map((m) => ({

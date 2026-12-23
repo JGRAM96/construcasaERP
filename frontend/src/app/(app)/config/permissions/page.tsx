@@ -32,6 +32,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   organization: "Organización",
   financial: "Finanzas / ingresos",
   materials: "Catálogo de materiales",
+  worker_documents: "Datos y documentos del personal (INE, CURP, sueldo)",
 };
 
 const ROLE_ORDER = ["admin", "residente", "compras"] as const;
@@ -94,8 +95,8 @@ export default function PermissionsPage() {
         opts
       );
       setPermissions((prev) => prev.map((p) => (p.id === perm.id ? updated : p)));
-    } catch {
-      setError("Error al actualizar");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al actualizar");
     } finally {
       setUpdating(null);
     }

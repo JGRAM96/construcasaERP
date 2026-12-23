@@ -9,8 +9,8 @@ import {
   getSupplierPaymentById,
 } from './supplierPayments.service';
 import { generateSupplierPaymentReceiptPdf } from './supplierPaymentReceipt.service';
-import { saveFile, buildStoredUrl } from '../../core/storage/localStorage.service';
-import { detectUploadKind } from '../../core/storage/fileTypes';
+import { isApiError, sendApiError } from '../../core/http/apiError';
+import { withUploadedFile } from './uploadedFile';
 
 function getReadableErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -54,65 +54,30 @@ export async function createSupplierPaymentHandler(
     }
 
     const purchaseOrderId = body.purchaseOrderId?.trim() ?? '';
-    let receiptUrl: string | null =
-      body.receiptUrl === undefined || body.receiptUrl === null
-        ? null
-        : String(body.receiptUrl).trim() || null;
-
-    const b64 = body.receiptBase64?.trim();
-    if (b64) {
-      let buffer: Buffer;
-      try {
-        buffer = Buffer.from(b64, 'base64');
-      } catch {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'Comprobante: base64 inválido',
-        });
-        return;
-      }
-      if (buffer.length > 10 * 1024 * 1024) {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El comprobante no debe superar 10MB',
-        });
-        return;
-      }
-      const ext = detectUploadKind(buffer);
-      if (!ext || ext === 'gif') {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El comprobante debe ser PDF, JPG, PNG o WEBP',
-        });
-        return;
-      }
-      const fileName = `${organizationId}/supplier-payment-receipts/${purchaseOrderId}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
-        upsert: false,
+    // Una ruta escrita por el cliente podría apuntar al archivo de otra empresa.
+    if (typeof body.receiptUrl === 'string' && body.receiptUrl.trim()) {
+      res.status(400).json({
+        error: 'Validation error',
+        message: 'receiptUrl no se acepta: sube el comprobante como archivo',
       });
-      if (uploadError) {
-        console.error(
-          '[SupplierPaymentsController] Storage upload failed:',
-          uploadError
-        );
-        res.status(500).json({
-          error: 'Error al subir comprobante',
-          message: uploadError.message,
-        });
-        return;
-      }
-      receiptUrl = buildStoredUrl('contracts', fileName);
+      return;
     }
 
-    const result = await createSupplierPayment(organizationId, {
-      purchaseOrderId,
-      supplierId: body.supplierId ?? '',
-      amount: body.amount as number | string,
-      concept: body.concept,
-      paymentDate: String(body.paymentDate),
-      receiptUrl,
-      notes: body.notes,
-    });
+    const result = await withUploadedFile(
+      body.receiptBase64,
+      `${organizationId}/supplier-payment-receipts`,
+      ['pdf', 'jpg', 'png', 'webp'],
+      (file) =>
+        createSupplierPayment(organizationId, {
+          purchaseOrderId,
+          supplierId: body.supplierId ?? '',
+          amount: body.amount as number | string,
+          concept: body.concept,
+          paymentDate: String(body.paymentDate),
+          receiptUrl: file?.url ?? null,
+          notes: body.notes,
+        })
+    );
 
     if (result === null) {
       res.status(404).json({
@@ -130,8 +95,12 @@ export async function createSupplierPaymentHandler(
       return;
     }
 
-    res.status(201).json({ payment: result });
+    res.status(201).json(result);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[SupplierPaymentsController] POST error:', message);
     res.status(500).json({

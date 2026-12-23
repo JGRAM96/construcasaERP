@@ -8,6 +8,7 @@ import { attachOrganizationId } from '../../../core/organizations/organization.m
 import { ensureOrganizationPlan } from '../../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../../core/plans/ensureActiveSubscription';
 import { exportOrganization, deleteOrganization } from '../controllers/organizations.controller';
+import { requireAdminOfOrganizationParam } from '../../../core/middleware/authorizationGuard';
 
 const router = Router();
 
@@ -17,8 +18,9 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requireAdminOfOrganizationParam,
   exportOrganization
 );
-router.delete('/:id', authenticateUser, deleteOrganization);
+router.delete('/:id', authenticateUser, requireAdminOfOrganizationParam, deleteOrganization);
 
 export const organizationByIdRoutes = router;

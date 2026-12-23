@@ -24,6 +24,11 @@ import {
   listAvailableWorkersHandler,
   upsertWorkerDocumentHandler,
 } from './workers.controller';
+import {
+  hideWorkerPrivateFields,
+  rejectFieldsWithout,
+  WORKER_PRIVATE_FIELDS,
+} from '../../../core/middleware/fieldPermission';
 
 /**
  * Router for project-scoped worker endpoints.
@@ -38,6 +43,7 @@ projectWorkersRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canView'),
+  hideWorkerPrivateFields,
   listWorkersHandler
 );
 projectWorkersRouter.get(
@@ -47,6 +53,7 @@ projectWorkersRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canView'),
+  hideWorkerPrivateFields,
   listAvailableWorkersHandler
 );
 projectWorkersRouter.post(
@@ -57,6 +64,7 @@ projectWorkersRouter.post(
   ensureActiveSubscription,
   planGuardWorkerCapacity,
   requirePermission('workers', 'canCreate'),
+  hideWorkerPrivateFields,
   createWorkerHandler
 );
 projectWorkersRouter.post(
@@ -66,6 +74,7 @@ projectWorkersRouter.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canEdit'),
+  hideWorkerPrivateFields,
   assignWorkerHandler
 );
 projectWorkersRouter.delete(
@@ -91,6 +100,7 @@ workersRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canView'),
+  hideWorkerPrivateFields,
   listAllWorkersHandler
 );
 
@@ -100,7 +110,7 @@ workersRouter.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
-  requirePermission('workers', 'canView'),
+  requirePermission('contracts', 'canView'),
   listWorkerContractsHandler
 );
 workersRouter.post(
@@ -109,7 +119,7 @@ workersRouter.post(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
-  requirePermission('workers', 'canEdit'),
+  requirePermission('worker_documents', 'canEdit'),
   uploadSignedWorkerContractHandler
 );
 workersRouter.get(
@@ -119,6 +129,7 @@ workersRouter.get(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canView'),
+  hideWorkerPrivateFields,
   getWorkerHandler
 );
 workersRouter.post(
@@ -127,7 +138,7 @@ workersRouter.post(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
-  requirePermission('workers', 'canEdit'),
+  requirePermission('worker_documents', 'canEdit'),
   upsertWorkerDocumentHandler
 );
 workersRouter.patch(
@@ -137,6 +148,8 @@ workersRouter.patch(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   requirePermission('workers', 'canEdit'),
+  rejectFieldsWithout('worker_documents', 'canEdit', WORKER_PRIVATE_FIELDS),
+  hideWorkerPrivateFields,
   updateWorkerHandler
 );
 workersRouter.delete(

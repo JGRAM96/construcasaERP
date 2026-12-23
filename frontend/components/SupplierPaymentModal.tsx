@@ -24,6 +24,7 @@ type Props = {
   }) => Promise<void>;
   onCancel: () => void;
   submitting: boolean;
+  error?: string | null;
 };
 
 function fileToBase64(file: File): Promise<string> {
@@ -71,6 +72,7 @@ export function SupplierPaymentModal({
   onConfirm,
   onCancel,
   submitting,
+  error,
 }: Props) {
   const [amount, setAmount] = useState("");
   const [concept, setConcept] = useState("");
@@ -179,6 +181,11 @@ export function SupplierPaymentModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
           {!purchaseSupplierId && (
             <FormField label="Proveedor" required>
               <select

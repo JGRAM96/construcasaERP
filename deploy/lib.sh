@@ -62,7 +62,58 @@ WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
 ORDER BY table_name
 \\gexec"
 
-contar_archivos() { find "$1" -type f | wc -l | tr -d ' '; }
+# Archivos de la carpeta, sin contar la papelera, temporales ni restos de una restauración.
+contar_archivos() {
+  find "$1" -mindepth 1 \( -path "$1/.papelera" -o -path "$1/.restaurando-*" -o -path "$1/.anterior-*" \
+    -o -path "$1/lost+found" -o -name '.tmp-*' \) -prune -o -type f -print | wc -l | tr -d ' '
+}
+
+# Todas las rutas "/files/..." guardadas en cualquier columna de texto de la base.
+# Se arma sola desde el catálogo de PostgreSQL: no hay una lista de tablas que mantener.
+read -r -d '' SQL_REFS <<'SQL' || true
+SELECT CASE WHEN c.data_type = 'ARRAY'
+  THEN format('SELECT replace(v, chr(10), %L) FROM (SELECT unnest(%I)::text AS v FROM %I.%I) s WHERE v LIKE %L',
+              ' ', c.column_name, c.table_schema, c.table_name, '/files/%')
+  ELSE format('SELECT replace(%I::text, chr(10), %L) FROM %I.%I WHERE %I LIKE %L',
+              c.column_name, ' ', c.table_schema, c.table_name, c.column_name, '/files/%')
+  END
+FROM information_schema.columns c
+JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+  AND (c.data_type IN ('text', 'character varying', 'character')
+       OR (c.data_type = 'ARRAY' AND c.udt_name IN ('_text', '_varchar', '_bpchar')))
+\gexec
+SQL
+
+# listar_refs comando_psql...  (el comando recibe el SQL por stdin)
+listar_refs() { "$@" <<<"$SQL_REFS" | LC_ALL=C sort -u; }
+
+# refs_faltantes carpeta < rutas   -> imprime las rutas cuyo archivo no está en la carpeta.
+refs_faltantes() {
+  local url rel
+  while IFS= read -r url; do
+    rel=${url#/files/}
+    printf -v rel '%b' "${rel//%/\\x}" # la base guarda cada segmento codificado (%20, %C3%B1…)
+    [ -f "$1/$rel" ] || printf '%s\n' "$url"
+  done
+}
+
+# comparar_conteos manifiesto conteos_restaurados
+# Cada tabla debe tener las filas que había al respaldar (entre el conteo previo y el posterior al volcado).
+comparar_conteos() {
+  awk -F'|' '
+    NR == FNR { if ($1 == "tabla") { a[$2] = $3 + 0; d[$2] = $4 + 0 }; next }
+    { t = $1; n = $2 + 0; visto[t] = 1
+      if (!(t in a)) { print "  tabla inesperada: " t; mal++; next }
+      lo = a[t] < d[t] ? a[t] : d[t]; hi = a[t] > d[t] ? a[t] : d[t]
+      if (n < lo || n > hi) { print "  " t ": " n " filas, se esperaban " lo (hi > lo ? "-" hi : ""); mal++ }
+      total++; filas += n }
+    END {
+      for (t in a) if (!(t in visto)) { print "  falta la tabla " t; mal++ }
+      print "Tablas comparadas: " total + 0 ", filas: " filas + 0 ", diferencias: " mal + 0
+      exit (mal > 0 || total == 0) }
+  ' "$1" "$2"
+}
 
 espera_sano() { # espera_sano servicio segundos
   local id estado fin=$((SECONDS + $2))
@@ -126,8 +177,10 @@ extraer_respaldo() { # extraer_respaldo id destino
   [ -d "$ARCHIVOS" ] || morir "la copia $1 no contiene la carpeta de archivos"
 }
 
-# Último respaldo normal (excluye las copias hechas justo antes de restaurar).
+# ultima_copia etiqueta_excluida...   -> id de la copia más reciente sin ninguna de esas etiquetas.
+# Etiquetas: antes-restaurar, vacia (sistema sin usuarios), incompleta (faltaban archivos).
 ultima_copia() {
   restic snapshots --tag construcasa --json |
-    jq -r '[.[] | select((.tags | index("antes-restaurar")) | not)] | sort_by(.time) | last | .short_id // empty'
+    jq -r '[.[] | select([.tags[] | IN($ARGS.positional[])] | any | not)] | sort_by(.time) | last | .short_id // empty' \
+      --args "$@"
 }

@@ -30,6 +30,19 @@ export const apiErrorHandler: ErrorRequestHandler = (
     path: req.path,
   });
 
+  // Cuerpo mayor al límite de express.json.
+  if ((err as { type?: string } | null)?.type === "entity.too.large") {
+    sendApiError(
+      res,
+      new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "El archivo es demasiado grande. El máximo permitido es de 10 MB."
+      )
+    );
+    return;
+  }
+
   if (isApiError(err)) {
     sendApiError(res, err);
     return;

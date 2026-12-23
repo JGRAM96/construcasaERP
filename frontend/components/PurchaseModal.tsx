@@ -21,6 +21,7 @@ type Props = {
   ) => Promise<void>;
   onCancel: () => void;
   submitting: boolean;
+  error?: string | null;
 };
 
 export function PurchaseModal({
@@ -33,6 +34,7 @@ export function PurchaseModal({
   onConfirm,
   onCancel,
   submitting,
+  error,
 }: Props) {
   const [totalAmount, setTotalAmount] = useState(
     initialAmount != null ? String(initialAmount) : ""
@@ -85,6 +87,11 @@ export function PurchaseModal({
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <FormField label="Proveedor (opcional)">
             <select
               value={supplierId}

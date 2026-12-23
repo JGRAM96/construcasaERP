@@ -37,6 +37,7 @@ services:
 
   api:
     <<: *comun
+    image: construcasa-api # update.sh la etiqueta como ":anterior" para poder regresar
     build:
       context: ..
       dockerfile: backend/Dockerfile
@@ -85,6 +86,7 @@ services:
 
   web:
     <<: *comun
+    image: construcasa-web
     build:
       context: ../frontend
       args:

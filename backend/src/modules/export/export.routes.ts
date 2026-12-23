@@ -4,6 +4,7 @@ import { attachOrganizationId } from '../../core/organizations/organization.midd
 import { ensureOrganizationPlan } from '../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../core/plans/ensureActiveSubscription';
 import { exportOrganizationPdf } from './export.controller';
+import { requireAccountAdmin } from '../../core/middleware/authorizationGuard';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requireAccountAdmin,
   exportOrganizationPdf
 );
 

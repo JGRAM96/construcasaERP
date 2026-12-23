@@ -12,7 +12,7 @@ export type OrderStatusValidationResult =
   | {
       ok: true;
       status: 'pending' | 'approved' | 'purchased' | 'invoiced';
-      totalAmount?: number;
+      totalAmount?: number | string;
       invoiceFile?: string;
       invoiceUrl?: string;
       invoiceBase64?: string;
@@ -115,7 +115,8 @@ export function validateOrderStatusPayload(rawBody: unknown): OrderStatusValidat
     };
 
     if (status === 'purchased') {
-      out.totalAmount = parsePositiveNumber(body.totalAmount, 'totalAmount');
+      parsePositiveNumber(body.totalAmount, 'totalAmount');
+      out.totalAmount = body.totalAmount as number | string; // sin convertir: el servicio usa Decimal
       out.invoiceFile = trimOptionalString(body.invoiceFile, 'invoiceFile', MAX_NOTES);
       out.invoiceUrl = trimOptionalString(body.invoiceUrl, 'invoiceUrl', MAX_NOTES);
       const invoiceBase64 = trimOptionalString(

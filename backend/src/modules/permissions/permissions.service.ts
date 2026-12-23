@@ -20,6 +20,8 @@ const RESOURCES = [
   'materials',
   'organization',
   'financial',
+  /** INE, NSS, contratos firmados, CURP y sueldo del trabajador. */
+  'worker_documents',
 ] as const;
 const ROLES = ['admin', 'residente', 'compras'] as const;
 
@@ -41,8 +43,7 @@ export type RolePermissionRecord = {
 function normalizeRole(role: string): string {
   const trimmed = (role ?? '').trim();
   if (isAccountAdminRole(trimmed)) return 'admin';
-  const r = trimmed.toLowerCase();
-  return r || 'admin';
+  return trimmed.toLowerCase();
 }
 
 /**
@@ -81,21 +82,26 @@ export async function findRolePermissionWithOrgFallback(
   });
 }
 
-/** Get all role permissions (admin only for config UI) */
-export async function listAllPermissions(): Promise<RolePermissionRecord[]> {
+/** Por rol y recurso gana la fila de la organización sobre la global. */
+function preferOrganizationRows(rows: RolePermission[]): RolePermission[] {
+  const byKey = new Map<string, RolePermission>();
+  for (const row of rows) {
+    const key = `${row.role}/${row.resource}`;
+    if (!byKey.has(key) || row.organizationId !== null) byKey.set(key, row);
+  }
+  return [...byKey.values()].sort(
+    (a, b) => a.role.localeCompare(b.role) || a.resource.localeCompare(b.resource)
+  );
+}
+
+/** Permisos vigentes de todos los puestos en una organización (pantalla de configuración). */
+export async function listAllPermissions(
+  organizationId: string
+): Promise<RolePermissionRecord[]> {
   const rows = await prisma.rolePermission.findMany({
-    orderBy: [{ role: 'asc' }, { resource: 'asc' }],
+    where: { OR: [{ organizationId }, { organizationId: null }] },
   });
-  return rows.map((r): RolePermissionRecord => ({
-    id: r.id,
-    role: r.role,
-    resource: r.resource,
-    canView: r.canView,
-    canCreate: r.canCreate,
-    canEdit: r.canEdit,
-    canDelete: r.canDelete,
-    canApprove: r.canApprove,
-  }));
+  return preferOrganizationRows(rows).map(mapRolePermissionRecord);
 }
 
 /**
@@ -122,45 +128,9 @@ export async function getPermissionsForRole(
           role: normalized,
           organizationId: null,
         },
-    orderBy: [{ resource: 'asc' }],
   });
 
-  const byResource = new Map<string, RolePermission>();
-  for (const r of rows) {
-    const prev = byResource.get(r.resource);
-    if (!prev) {
-      byResource.set(r.resource, r);
-      continue;
-    }
-    const prevGlobal = prev.organizationId === null;
-    const currGlobal = r.organizationId === null;
-    if (prevGlobal && !currGlobal) {
-      byResource.set(r.resource, r);
-    }
-  }
-
-  return [...byResource.values()]
-    .sort((a, b) => a.resource.localeCompare(b.resource))
-    .map((r): RolePermissionRecord => ({
-      id: r.id,
-      role: r.role,
-      resource: r.resource,
-      canView: r.canView,
-      canCreate: r.canCreate,
-      canEdit: r.canEdit,
-      canDelete: r.canDelete,
-      canApprove: r.canApprove,
-    }));
-}
-
-function sameOrganizationId(
-  rowOrgId: string | null | undefined,
-  requestOrgId: string
-): boolean {
-  const req = requestOrgId.trim().toLowerCase();
-  if (!req) return false;
-  const row = rowOrgId?.trim().toLowerCase() ?? '';
-  return row !== '' && row === req;
+  return preferOrganizationRows(rows).map(mapRolePermissionRecord);
 }
 
 function mapRolePermissionRecord(
@@ -200,97 +170,51 @@ function pickPermissionPatch(
   };
 }
 
+export type UpdatePermissionResult =
+  | { ok: true; permission: RolePermissionRecord }
+  | { ok: false; reason: 'not_found' | 'admin_lockout' };
+
 /**
- * Actualiza por id solo si la fila pertenece a `organizationId` (no permite editar filas globales
- * ni filas de otra organización).
+ * Cambia un permiso solo para `organizationId`. Si `id` es de la fila global, esta no se toca:
+ * se crea (o actualiza) la copia de la organización, que tiene prioridad.
  */
 export async function updatePermission(
   id: string,
-  data: Partial<
-    Pick<
-      RolePermissionRecord,
-      'canView' | 'canCreate' | 'canEdit' | 'canDelete' | 'canApprove'
-    >
-  >,
+  data: Parameters<typeof pickPermissionPatch>[0],
   organizationId: string
-): Promise<RolePermissionRecord | null> {
-  const orgTrim = organizationId.trim();
-  if (!orgTrim) {
-    return null;
-  }
-
+): Promise<UpdatePermissionResult> {
   const existing = await prisma.rolePermission.findFirst({
-    where: { id },
+    where: { id, OR: [{ organizationId }, { organizationId: null }] },
   });
-  if (!existing) {
-    return null;
-  }
-  if (!sameOrganizationId(existing.organizationId, orgTrim)) {
-    return null;
-  }
+  if (!existing) return { ok: false, reason: 'not_found' };
 
   const patch = pickPermissionPatch(data);
-  if (Object.keys(patch).length === 0) {
-    return mapRolePermissionRecord(existing);
+  // Sin esto el administrador se quedaría sin poder volver a esta pantalla.
+  if (
+    existing.role === 'admin' &&
+    existing.resource === 'organization' &&
+    (patch.canView === false || patch.canEdit === false)
+  ) {
+    return { ok: false, reason: 'admin_lockout' };
   }
 
-  const updated = await prisma.rolePermission.update({
-    where: { id },
-    data: patch,
+  const { role, resource, canView, canCreate, canEdit, canDelete, canApprove } = existing;
+  const permission = await prisma.rolePermission.upsert({
+    where: { organizationId_role_resource: { organizationId, role, resource } },
+    create: {
+      organizationId,
+      role,
+      resource,
+      canView,
+      canCreate,
+      canEdit,
+      canDelete,
+      canApprove,
+      ...patch,
+    },
+    update: patch,
   });
-  return mapRolePermissionRecord(updated);
-}
-
-/**
- * Actualiza por clave (role, resource, organizationId). Opcional para rutas futuras;
- * no expuesto aún como endpoint HTTP.
- */
-export async function updatePermissionForOrg(
-  role: string,
-  resource: string,
-  organizationId: string,
-  data: Partial<
-    Pick<
-      RolePermissionRecord,
-      'canView' | 'canCreate' | 'canEdit' | 'canDelete' | 'canApprove'
-    >
-  >
-): Promise<RolePermissionRecord | null> {
-  const orgTrim = organizationId.trim();
-  if (!orgTrim) {
-    return null;
-  }
-
-  const normalized = normalizeRole(role);
-  const patch = pickPermissionPatch(data);
-  if (Object.keys(patch).length === 0) {
-    const row = await prisma.rolePermission.findUnique({
-      where: {
-        organizationId_role_resource: {
-          organizationId: orgTrim,
-          role: normalized,
-          resource,
-        },
-      },
-    });
-    return row ? mapRolePermissionRecord(row) : null;
-  }
-
-  try {
-    const updated = await prisma.rolePermission.update({
-      where: {
-        organizationId_role_resource: {
-          organizationId: orgTrim,
-          role: normalized,
-          resource,
-        },
-      },
-      data: patch,
-    });
-    return mapRolePermissionRecord(updated);
-  } catch {
-    return null;
-  }
+  return { ok: true, permission: mapRolePermissionRecord(permission) };
 }
 
 export { RESOURCES, ROLES };

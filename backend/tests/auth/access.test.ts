@@ -391,6 +391,16 @@ describe("invitaciones y roles", () => {
     expect((await request(app).get(order).set(await headers("ceci@example.com"))).status).toBe(403);
   });
 
+  it.each([undefined, "", "member", "owner"])("no se invita con puesto %p", async (role) => {
+    const res = await request(app)
+      .post("/organization/invite")
+      .set("Cf-Access-Jwt-Assertion", await token({ email: "duenio@example.com" }))
+      .set("Origin", ORIGIN)
+      .send({ email: "beto@example.com", role });
+    expect(res.status).toBe(400);
+    expect(db.invitations).toHaveLength(0);
+  });
+
   it("el administrador invita y la persona entra", async () => {
     const res = await request(app)
       .post("/organization/invite")

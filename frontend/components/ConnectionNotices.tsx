@@ -20,7 +20,7 @@ const buttonClass = "rounded-md border border-current px-3 py-1.5 text-sm font-s
 
 export function ConnectionNotices() {
   const [expired, setExpired] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -32,9 +32,10 @@ export function ConnectionNotices() {
     const onExpired = () => setExpired(true);
     const onOk = () => {
       setExpired(false);
-      setOffline(false);
+      setOffline(null);
     };
-    const onOffline = () => setOffline(true);
+    const onOffline = (e: Event) =>
+      setOffline((e as CustomEvent<string | undefined>).detail ?? OFFLINE_SAVE_MESSAGE);
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     window.addEventListener(SESSION_OK_EVENT, onOk);
     window.addEventListener(OFFLINE_SAVE_EVENT, onOffline);
@@ -71,8 +72,8 @@ export function ConnectionNotices() {
       ) : null}
       {offline ? (
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-red-800 shadow-lg">
-          <p className="text-sm font-medium">{OFFLINE_SAVE_MESSAGE}</p>
-          <button type="button" className={buttonClass} onClick={() => setOffline(false)}>
+          <p className="text-sm font-medium">{offline}</p>
+          <button type="button" className={buttonClass} onClick={() => setOffline(null)}>
             Cerrar
           </button>
         </div>

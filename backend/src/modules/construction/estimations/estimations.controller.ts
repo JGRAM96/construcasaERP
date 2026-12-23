@@ -8,10 +8,9 @@ import {
   listEstimations,
   createEstimation,
   markEstimationPaid,
-  CreateEstimationInput,
 } from './estimations.service';
-import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
-import { detectUploadKind } from '../../../core/storage/fileTypes';
+import { isApiError, sendApiError } from '../../../core/http/apiError';
+import { withUploadedFile } from '../../suppliers/uploadedFile';
 
 function getReadableErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -103,49 +102,17 @@ export async function createEstimationHandler(
       return;
     }
 
-    let pdfUrl: string | undefined;
-    if (body.pdfBase64?.trim()) {
-      const buffer = Buffer.from(body.pdfBase64, 'base64');
-      if (buffer.length > 10 * 1024 * 1024) {
-        // 10MB limit
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El PDF no debe superar 10MB',
-        });
-        return;
-        }
-      if (detectUploadKind(buffer) !== 'pdf') {
-        res.status(400).json({
-          error: 'Validation error',
-          message: 'El archivo debe ser un PDF',
-        });
-        return;
-      }
-      const ext = 'pdf';
-      const fileName = `${organizationId}/estimations/${projectId}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
-        upsert: false,
-      });
-
-      if (uploadError) {
-        console.error('[EstimationsController] Storage upload failed:', uploadError);
-        res.status(500).json({
-          error: 'Error al subir PDF',
-          message: uploadError.message,
-        });
-        return;
-      }
-
-      pdfUrl = buildStoredUrl('contracts', fileName);
-    }
-
-    const input: CreateEstimationInput & { pdfUrl?: string } = {
-      amount,
-      estimationDate: estimationDate.trim(),
-      pdfUrl,
-    };
-
-    const estimation = await createEstimation(projectId, organizationId, input);
+    const estimation = await withUploadedFile(
+      body.pdfBase64,
+      `${organizationId}/estimations/${projectId}`,
+      ['pdf'],
+      (file) =>
+        createEstimation(projectId, organizationId, {
+          amount,
+          estimationDate: estimationDate.trim(),
+          pdfUrl: file?.url,
+        })
+    );
 
     if (!estimation) {
       res.status(404).json({
@@ -157,6 +124,10 @@ export async function createEstimationHandler(
 
     res.status(201).json(estimation);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[EstimationsController] create:', message);
     res.status(500).json({
@@ -216,6 +187,10 @@ export async function markEstimationPaidHandler(
 
     res.json(result);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[EstimationsController] mark-paid:', message);
     res.status(500).json({

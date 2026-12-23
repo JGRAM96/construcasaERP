@@ -10,6 +10,8 @@ import { attachOrganizationId } from '../../../core/organizations/organization.m
 import { ensureOrganizationPlan } from '../../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../../core/plans/ensureActiveSubscription';
 import { getResidentSummaryHandler } from './resident.controller';
+import { requirePermission } from '../../../core/middleware/requirePermission';
+import { hideFieldsWithout, hideProjectAmounts } from '../../../core/middleware/fieldPermission';
 
 const router = Router();
 
@@ -19,6 +21,9 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('projects', 'canView'),
+  hideProjectAmounts,
+  hideFieldsWithout('estimations', 'canView', ['estimations']),
   getResidentSummaryHandler
 );
 

@@ -16,6 +16,7 @@ import {
   upgradeOrganizationPlan,
   completeOnboardingHandler,
 } from '../controllers/organizations.controller';
+import { requireAccountAdmin, requireAdminOfOrganizationParam } from '../../../core/middleware/authorizationGuard';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.patch(
   '/:id/complete-onboarding',
   authenticateUser,
   attachOrganizationId,
+  requireAccountAdmin,
   completeOnboardingHandler
 );
 
@@ -35,6 +37,7 @@ router.post(
   '/:id/upgrade-plan',
   authenticateUser,
   attachOrganizationId,
+  requireAccountAdmin,
   upgradeOrganizationPlan
 );
 
@@ -45,9 +48,10 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requireAdminOfOrganizationParam,
   exportOrganization
 );
 /** DELETE /organizations/:id — también montado en /organization/:id */
-router.delete('/:id', authenticateUser, deleteOrganization);
+router.delete('/:id', authenticateUser, requireAdminOfOrganizationParam, deleteOrganization);
 
 export const organizationRoutes = router;

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { Plus, X } from "lucide-react";
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, createIdempotencySlot } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useVisualViewportBottomPadding } from "@/hooks/useVisualViewportPadding";
@@ -52,6 +52,7 @@ export function OrderForm({
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [idempotency] = useState(createIdempotencySlot);
   const firstMaterialRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -113,7 +114,7 @@ export function OrderForm({
         })),
         notes: notes.trim() || undefined,
       };
-      await apiClient.post(`/projects/${projectId}/orders`, payload, opts);
+      await apiClient.post(`/projects/${projectId}/orders`, payload, { ...opts, idempotency });
       setItems([emptyOrderFormItem()]);
       setNotes("");
       onSuccess();

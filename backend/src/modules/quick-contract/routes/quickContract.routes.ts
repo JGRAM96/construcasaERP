@@ -13,6 +13,7 @@ import { attachOrganizationId } from '../../../core/organizations/organization.m
 import { ensureOrganizationPlan } from '../../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../../core/plans/ensureActiveSubscription';
 import { planGuardQuickContract } from '../../../core/plans/planGuard';
+import { requirePermission } from '../../../core/middleware/requirePermission';
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.get(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requirePermission('contracts', 'canCreate'),
   getQuickContractForm
 );
 
@@ -32,6 +34,7 @@ router.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardQuickContract,
+  requirePermission('contracts', 'canCreate'),
   previewQuickContract
 );
 
@@ -42,6 +45,7 @@ router.post(
   ensureOrganizationPlan,
   ensureActiveSubscription,
   planGuardQuickContract,
+  requirePermission('contracts', 'canCreate'),
   generateQuickContract
 );
 

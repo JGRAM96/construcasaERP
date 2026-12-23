@@ -13,6 +13,7 @@ import {
   addPayment,
   deletePayment,
 } from './subcontracts.service';
+import { isApiError, sendApiError } from '../../../core/http/apiError';
 import { generateSubcontractReceipt } from './subcontractReceipt.service';
 import { mapSubcontractPaymentTypeFromApi } from '../../../mappers/subcontract.mapper';
 
@@ -112,6 +113,10 @@ export async function createSubcontractHandler(
 
     res.status(201).json(subcontract);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[SubcontractsController] create:', message);
     res.status(500).json({
@@ -209,6 +214,10 @@ export async function updateSubcontractHandler(
 
     res.json(subcontract);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[SubcontractsController] update:', message);
     res.status(500).json({
@@ -380,6 +389,10 @@ export async function addPaymentHandler(
 
     res.status(201).json(payment);
   } catch (error) {
+    if (isApiError(error)) {
+      sendApiError(res, error);
+      return;
+    }
     const message = getReadableErrorMessage(error);
     console.error('[SubcontractsController] addPayment:', message);
     res.status(500).json({

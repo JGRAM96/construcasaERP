@@ -8,6 +8,7 @@ import { attachOrganizationId } from '../../core/organizations/organization.midd
 import { ensureOrganizationPlan } from '../../core/plans/ensureUserPlan';
 import { ensureActiveSubscription } from '../../core/plans/ensureActiveSubscription';
 import { postSignedStorageUrlHandler } from './storage.controller';
+import { requireStoredUrlPermission } from '../../core/storage/filePermission';
 
 export const storageRouter = Router();
 
@@ -17,5 +18,6 @@ storageRouter.post(
   attachOrganizationId,
   ensureOrganizationPlan,
   ensureActiveSubscription,
+  requireStoredUrlPermission,
   postSignedStorageUrlHandler
 );

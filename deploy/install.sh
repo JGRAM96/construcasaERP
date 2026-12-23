@@ -193,7 +193,7 @@ if [[ "$RESTIC_REPOSITORY" == rclone:* ]]; then
   rclone listremotes 2>/dev/null | grep -qx "${remoto%%:*}:" || pendiente="conectar Google Drive (sudo rclone config)"
 fi
 
-if [ "$(env_get RECUPERANDO)" = 1 ] && [ -z "$(estado_get ultimo_exito)" ]; then
+if [ "$(env_get RECUPERANDO)" = 1 ]; then
   log "Máquina en recuperación: NO se activa el respaldo diario hasta restaurar."
   log "Conecta Drive y ejecuta:  sudo bash $DEPLOY_DIR/restore.sh"
 elif [ -n "$pendiente" ]; then
@@ -201,7 +201,9 @@ elif [ -n "$pendiente" ]; then
   log "FALTA: $pendiente y volver a ejecutar install.sh. Sin eso NO hay respaldos."
 else
   restic snapshots >/dev/null 2>&1 || restic init
-  [ -n "$(estado_get ultimo_exito)" ] || bash "$DEPLOY_DIR/respaldo.sh"
+  if [ -z "$(estado_get ultimo_exito)" ]; then
+    bash "$DEPLOY_DIR/respaldo.sh" || log "AVISO: el primer respaldo falló. Revisa estado.sh."
+  fi
   systemctl enable --now construcasa-respaldo.timer >/dev/null 2>&1
 fi
 

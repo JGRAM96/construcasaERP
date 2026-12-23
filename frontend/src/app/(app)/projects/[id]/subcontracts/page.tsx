@@ -14,7 +14,7 @@ import {
   FileText,
   ExternalLink,
 } from "lucide-react";
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, createIdempotencySlot } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
 import { useUserRole, usePermissions } from "@/hooks/useUserRole";
 import { CardContainer } from "@/components/ui/CardContainer";
@@ -102,6 +102,8 @@ export default function ProjectSubcontractsPage() {
     new Date().toISOString().slice(0, 10)
   );
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const [createIdempotency] = useState(createIdempotencySlot);
+  const [paymentIdempotency] = useState(createIdempotencySlot);
   const [deletePaymentId, setDeletePaymentId] = useState<string | null>(null);
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [generatingReceiptKey, setGeneratingReceiptKey] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export default function ProjectSubcontractsPage() {
       await apiClient.post(
         `/projects/${id}/subcontracts`,
         { name: name.trim(), totalAmount: parseFloat(totalAmount) || 0 },
-        opts
+        { ...opts, idempotency: createIdempotency }
       );
       setName("");
       setTotalAmount("");
@@ -192,7 +194,7 @@ export default function ProjectSubcontractsPage() {
           type: paymentType,
           date: paymentDate,
         },
-        opts
+        { ...opts, idempotency: paymentIdempotency }
       );
       setPaymentAmount("");
       setPaymentType("avance");
@@ -531,6 +533,11 @@ export default function ProjectSubcontractsPage() {
               Nuevo subcontrato
             </h2>
             <form onSubmit={handleCreate} className="space-y-4">
+              {error && (
+                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
               <FormField label="Nombre" required>
                 <input
                   type="text"
@@ -584,6 +591,11 @@ export default function ProjectSubcontractsPage() {
               Agregar pago
             </h2>
             <form onSubmit={handleAddPayment} className="space-y-4">
+              {error && (
+                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
               <FormField label="Monto (MXN)" required>
                 <input
                   type="number"

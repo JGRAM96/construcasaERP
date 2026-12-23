@@ -122,6 +122,20 @@ export async function cleanupOldContractsForProject(
   for (const contract of toDelete) {
     const workerId = contract.workerId!;
 
+    // Primero la base: si falla, el PDF se conserva.
+    try {
+      await prisma.contract.delete({ where: { id: contract.id } });
+      deletedCount += 1;
+    } catch (e) {
+      const msg =
+        e instanceof Error
+          ? e.message
+          : 'delete Contract failed';
+      logAppError('contractCleanup', e instanceof Error ? e : new Error(String(e)));
+      errors.push(`prisma delete ${contract.contractId}: ${msg}`);
+      continue; // la fila sigue: su PDF no se toca
+    }
+
     const resolved = getContractsBucketPath(organizationId, contract.pdfPath);
     if (resolved.ok) {
       const { error } = await removeFile(CONTRACTS_BUCKET, resolved.path);
@@ -154,18 +168,6 @@ export async function cleanupOldContractsForProject(
         reason: resolved.reason,
         pdfPath: contract.pdfPath ? '[set]' : '[null]',
       });
-    }
-
-    try {
-      await prisma.contract.delete({ where: { id: contract.id } });
-      deletedCount += 1;
-    } catch (e) {
-      const msg =
-        e instanceof Error
-          ? e.message
-          : 'delete Contract failed';
-      logAppError('contractCleanup', e instanceof Error ? e : new Error(String(e)));
-      errors.push(`prisma delete ${contract.contractId}: ${msg}`);
     }
   }
 

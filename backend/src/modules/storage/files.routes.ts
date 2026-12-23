@@ -3,7 +3,7 @@
  * El navegador abre el enlace directo (sin X-Organization-Id): la organización sale de la ruta.
  */
 
-import { Router, Request, Response } from 'express';
+import { Router, Request, RequestHandler, Response } from 'express';
 import path from 'path';
 import { authenticateUser } from '../../core/auth/auth.middleware';
 import { assertOrganizationAccess } from '../../core/organizations/organizationAccess';
@@ -13,6 +13,8 @@ import {
   getPathOwnerOrganizationId,
   verifyFileSignature,
 } from '../../core/storage/storageSignedUrl.service';
+import { canViewFile } from '../../core/storage/filePermission';
+import { asAuthorizationGuard } from '../../core/middleware/authorizationGuard';
 import { logAppError, logAppWarn } from '../../core/logging/logger';
 
 /** Solo estos se muestran en línea; todo lo demás (HTML, SVG…) se descarga como binario. */
@@ -29,7 +31,8 @@ function reject(res: Response, status: number, message: string): void {
   res.status(status).json({ error: message, message });
 }
 
-async function serveFileHandler(req: Request, res: Response): Promise<void> {
+/** Firma vigente, membresía y puesto (los dos últimos se consultan en cada apertura). */
+const authorizeFile: RequestHandler = asAuthorizationGuard(async (req, res, next) => {
   try {
     // req.path llega sin decodificar; parseStoredUrl decodifica una sola vez y valida.
     const parsed = parseStoredUrl(`/files${req.path}`);
@@ -49,14 +52,32 @@ async function serveFileHandler(req: Request, res: Response): Promise<void> {
 
     const userId = req.user?.id;
     const organizationId = getPathOwnerOrganizationId(objectPath);
-    if (!userId || !organizationId || !(await assertOrganizationAccess(userId, organizationId))) {
+    const membership =
+      userId && organizationId ? await assertOrganizationAccess(userId, organizationId) : null;
+    if (!membership) {
       logAppWarn('storage.files.tenantDenied', 'Archivo denegado: sin membresía', {
         userId: userId ?? '(anonymous)',
       });
       reject(res, 403, 'No tienes acceso a este archivo');
       return;
     }
+    if (!(await canViewFile(membership, objectPath))) {
+      logAppWarn('storage.files.roleDenied', 'Archivo denegado: puesto sin permiso', { userId });
+      reject(res, 403, 'No tienes permiso para ver este archivo');
+      return;
+    }
 
+    res.locals.file = { bucket, objectPath };
+    next();
+  } catch (error) {
+    logAppError('storage.files', error instanceof Error ? error : new Error(String(error)));
+    reject(res, 500, 'No se pudo leer el archivo');
+  }
+});
+
+async function serveFileHandler(_req: Request, res: Response): Promise<void> {
+  try {
+    const { bucket, objectPath } = res.locals.file as { bucket: string; objectPath: string };
     const file = await resolveExistingFile(bucket, objectPath);
     if (!file) {
       reject(res, 404, 'Archivo no encontrado');
@@ -94,4 +115,4 @@ filesRouter.use((_req, res, next) => {
   next();
 });
 
-filesRouter.get('/:bucket/*', authenticateUser, serveFileHandler);
+filesRouter.get('/:bucket/*', authenticateUser, authorizeFile, serveFileHandler);

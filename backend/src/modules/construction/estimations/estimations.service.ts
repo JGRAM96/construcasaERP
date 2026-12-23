@@ -4,7 +4,11 @@
  */
 
 import { prisma } from '../../../core/db/prisma';
-import { Decimal } from '@prisma/client/runtime/library';
+import type { Decimal } from '@prisma/client/runtime/library';
+import { ApiError } from '../../../core/http/apiError';
+import { ErrorCodes } from '../../../core/http/errorCodes';
+import { idempotentTransaction } from '../../../core/http/idempotency';
+import { parseMoney, parsePositiveMoney } from '../../suppliers/moneyInput';
 import { financialMovementKeysFromProject } from '../financialMovementProjectScope';
 
 export interface CreateEstimationInput {
@@ -78,40 +82,38 @@ export async function createEstimation(
   const hasAccess = await verifyProjectAccess(projectId, organizationId);
   if (!hasAccess) return null;
 
-  const amount = new Decimal(
-    typeof input.amount === 'string' ? parseFloat(input.amount) || 0 : input.amount
-  );
+  const amount = parseMoney(input.amount);
+  if (!amount) throw ApiError.validation('amount debe ser un número igual o mayor que 0');
   const estimationDate = new Date(input.estimationDate);
+  if (isNaN(estimationDate.getTime())) throw ApiError.validation('estimationDate inválida');
 
-  if (isNaN(estimationDate.getTime())) {
-    throw new Error('estimationDate inválida');
-  }
+  return idempotentTransaction(201, async (tx) => {
+    const estimation = await tx.estimation.create({
+      data: {
+        projectId,
+        amount,
+        estimationDate,
+        pdfUrl: input.pdfUrl?.trim() || null,
+      },
+      select: {
+        id: true,
+        amount: true,
+        estimationDate: true,
+        pdfUrl: true,
+        isPaid: true,
+        createdAt: true,
+      },
+    });
 
-  const estimation = await prisma.estimation.create({
-    data: {
-      projectId,
-      amount,
-      estimationDate,
-      pdfUrl: input.pdfUrl?.trim() || null,
-    },
-    select: {
-      id: true,
-      amount: true,
-      estimationDate: true,
-      pdfUrl: true,
-      isPaid: true,
-      createdAt: true,
-    },
+    return {
+      id: estimation.id,
+      amount: toNumber(estimation.amount),
+      estimationDate: estimation.estimationDate.toISOString().split('T')[0],
+      pdfUrl: estimation.pdfUrl,
+      isPaid: estimation.isPaid,
+      createdAt: estimation.createdAt?.toISOString() ?? '',
+    };
   });
-
-  return {
-    id: estimation.id,
-    amount: toNumber(estimation.amount),
-    estimationDate: estimation.estimationDate.toISOString().split('T')[0],
-    pdfUrl: estimation.pdfUrl,
-    isPaid: estimation.isPaid,
-    createdAt: estimation.createdAt?.toISOString() ?? '',
-  };
 }
 
 /**
@@ -123,18 +125,13 @@ export async function markEstimationPaid(
   organizationId: string,
   amount: number
 ) {
-  const amountDecimal = new Decimal(
-    typeof amount === 'string' ? parseFloat(String(amount)) || 0 : amount
-  );
-  if (amountDecimal.lte(0)) {
-    throw new Error('amount debe ser mayor a 0');
-  }
+  const amountDecimal = parsePositiveMoney(amount);
+  if (!amountDecimal) throw ApiError.validation('amount debe ser mayor a 0');
 
-  return prisma.$transaction(async (tx) => {
+  return idempotentTransaction(200, async (tx) => {
     const estimation = await tx.estimation.findFirst({
       where: {
         id: estimationId,
-        isPaid: false,
         project: { organizationId },
       },
       include: { project: true },
@@ -152,7 +149,7 @@ export async function markEstimationPaid(
       data: { isPaid: true },
     });
     if (mark.count !== 1) {
-      return null;
+      throw new ApiError(409, ErrorCodes.CONFLICT, 'Esta estimación ya estaba marcada como cobrada.');
     }
 
     const movement = await tx.financialMovement.create({

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
 import { AppLink } from "@/components/ui/AppLink";
 import { ArrowLeft, Plus, X, Pencil, Eye, Trash2 } from "lucide-react";
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, createIdempotencySlot } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
 import { usePermissions, useUserRole } from "@/hooks/useUserRole";
 import { CardContainer } from "@/components/ui/CardContainer";
@@ -162,6 +162,9 @@ export default function ProjectOrdersPage() {
     null
   );
   const [invoiceSubmitting, setInvoiceSubmitting] = useState(false);
+  const [invoiceIdempotency] = useState(createIdempotencySlot);
+  const [purchaseIdempotency] = useState(createIdempotencySlot);
+  const [paymentIdempotency] = useState(createIdempotencySlot);
   const [createModalPortalReady, setCreateModalPortalReady] = useState(false);
 
   useEffect(() => {
@@ -329,7 +332,7 @@ export default function ProjectOrdersPage() {
       const result = await apiClient.post<Order>(
         `/orders/${oid}/invoice`,
         body,
-        opts
+        { ...opts, idempotency: invoiceIdempotency }
       );
       setInvoiceModalOrderId(null);
       await loadOrders();
@@ -365,7 +368,10 @@ export default function ProjectOrdersPage() {
       } else if (existingFileUrl) {
         payload.invoiceUrl = existingFileUrl;
       }
-      await apiClient.patch(`/orders/${purchaseModalOrderId}/status`, payload, opts);
+      await apiClient.patch(`/orders/${purchaseModalOrderId}/status`, payload, {
+        ...opts,
+        idempotency: purchaseIdempotency,
+      });
       setPurchaseModalOrderId(null);
       await loadOrders();
       if (detailOrderId === purchaseModalOrderId) {
@@ -406,7 +412,10 @@ export default function ProjectOrdersPage() {
           body.receiptContentType = payload.receiptContentType;
         }
       }
-      await apiClient.post("/supplier-payments", body, opts);
+      await apiClient.post("/supplier-payments", body, {
+        ...opts,
+        idempotency: paymentIdempotency,
+      });
       setSupplierPaymentModalOpen(false);
       const fresh = await apiClient.get<Order>(`/orders/${detailOrderId}`, opts);
       setDetailOrder(fresh);
@@ -1090,8 +1099,12 @@ export default function ProjectOrdersPage() {
           }
           suppliers={suppliers}
           onConfirm={handleInvoiceConfirm}
-          onCancel={() => setInvoiceModalOrderId(null)}
+          onCancel={() => {
+            setError(null);
+            setInvoiceModalOrderId(null);
+          }}
           submitting={invoiceSubmitting}
+          error={error}
         />
       )}
 
@@ -1108,8 +1121,12 @@ export default function ProjectOrdersPage() {
             suppliers={suppliers}
             initialSupplierId={order?.purchase?.supplierId ?? ""}
             onConfirm={handlePurchaseConfirm}
-            onCancel={() => setPurchaseModalOrderId(null)}
+            onCancel={() => {
+              setError(null);
+              setPurchaseModalOrderId(null);
+            }}
             submitting={updatingOrderId === purchaseModalOrderId}
+            error={error}
           />
         );
       })()}
@@ -1129,8 +1146,12 @@ export default function ProjectOrdersPage() {
               orderTotal={sm.orderTotal}
               totalPaid={sm.totalPaid}
               onConfirm={handleSupplierPaymentConfirm}
-              onCancel={() => setSupplierPaymentModalOpen(false)}
+              onCancel={() => {
+                setError(null);
+                setSupplierPaymentModalOpen(false);
+              }}
               submitting={supplierPaymentSubmitting}
+              error={error}
             />
           );
         })()}

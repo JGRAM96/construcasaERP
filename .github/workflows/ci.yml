@@ -86,6 +86,8 @@ jobs:
       - name: .env de prueba
         run: |
           mkdir -p /tmp/construcasa-ci/files /tmp/construcasa-ci/estado
+          # La carpeta de archivos es un punto de montaje (como un disco aparte): restore.sh debe poder.
+          sudo mount -t tmpfs tmpfs "$FILES_DIR"
           sudo chown 10001:10001 "$FILES_DIR"
           umask 077
           cat > "$ENV_FILE" <<FIN
@@ -140,17 +142,42 @@ jobs:
           echo "web -> $web"
           [ "$web" -ge 200 ] && [ "$web" -lt 500 ]
 
-      - name: Respaldo, prueba de restauración y restauración (repositorio local)
+      - name: Respaldo y prueba de restauración (repositorio local)
         run: |
           . deploy/lib.sh
           # Escribe como el usuario sin privilegios de la API: valida permisos de la carpeta.
-          dc exec -T api sh -c 'mkdir -p /data/files/contracts && echo prueba > /data/files/contracts/prueba.pdf'
+          dc exec -T api sh -c 'mkdir -p /data/files/contracts "/data/files/contracts/con espacio" /data/files/.papelera &&
+            echo prueba > "/data/files/contracts/con espacio/INE ñ.pdf" && echo viejo > /data/files/.papelera/borrado.pdf'
+          db_sql -d construcasa -c "INSERT INTO \"User\" (id, email, name, \"createdAt\", \"updatedAt\")
+            VALUES ('ci', 'ci@example.test', '/files/contracts/con%20espacio/INE%20%C3%B1.pdf', now(), now())"
           con_root() { sudo env ENV_FILE="$ENV_FILE" FILES_DIR="$FILES_DIR" STATE_DIR="$STATE_DIR" LOCK_FILE="$LOCK_FILE" "$@"; }
           con_root bash -c '. deploy/lib.sh && preparar_restic && restic init'
           con_root bash deploy/respaldo.sh
           con_root bash deploy/probar-restauracion.sh
+
+      - name: Un archivo faltante hace fallar el respaldo
+        run: |
+          . deploy/lib.sh
+          con_root() { sudo env ENV_FILE="$ENV_FILE" FILES_DIR="$FILES_DIR" STATE_DIR="$STATE_DIR" LOCK_FILE="$LOCK_FILE" "$@"; }
+          exito=$(grep '^ultimo_exito=' "$STATE_DIR/estado")
+          sudo mv "$FILES_DIR/contracts/con espacio/INE ñ.pdf" /tmp/construcasa-ci/apartado.pdf
+          if con_root bash deploy/respaldo.sh; then echo "debió fallar"; exit 1; fi
+          [ "$(grep '^ultimo_exito=' "$STATE_DIR/estado")" = "$exito" ]
+          grep -qx 'archivos_faltantes=1' "$STATE_DIR/estado"
+          if con_root bash deploy/probar-restauracion.sh; then echo "debió fallar"; exit 1; fi
+
+      - name: Restauración con la carpeta de archivos como punto de montaje
+        run: |
+          . deploy/lib.sh
+          con_root() { sudo env ENV_FILE="$ENV_FILE" FILES_DIR="$FILES_DIR" STATE_DIR="$STATE_DIR" LOCK_FILE="$LOCK_FILE" "$@"; }
+          mountpoint -q "$FILES_DIR"
+          # Sin ID debe saltarse la copia incompleta del paso anterior. Dos veces: un reintento no borra nada.
           echo RESTAURAR | con_root bash deploy/restore.sh
-          dc exec -T api cat /data/files/contracts/prueba.pdf
+          echo RESTAURAR | con_root bash deploy/restore.sh
+          mountpoint -q "$FILES_DIR"
+          dc exec -T api cat "/data/files/contracts/con espacio/INE ñ.pdf"
+          [ "$(db_sql -d postgres -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'construcasa_anterior_%'")" = 2 ]
+          con_root bash deploy/respaldo.sh
 
       - name: Registros si algo falló
         if: failure()

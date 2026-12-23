@@ -8,31 +8,64 @@ import { prisma } from '../../../core/db/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { WorkerDocumentType } from '@prisma/client';
 import { saveFile, removeFile, buildStoredUrl, parseStoredUrl } from '../../../core/storage/localStorage.service';
-import { isPathOwnedByOrganization } from '../../../core/storage/storageSignedUrl.service';
-import { detectUploadKind, UploadKind } from '../../../core/storage/fileTypes';
+import { detectUploadKind, MAX_UPLOAD_BYTES, UploadKind } from '../../../core/storage/fileTypes';
 
 const WORKER_DOCS_BUCKET = 'contracts';
 
+/** Error de validación de archivos: el controlador responde 400. */
+export class WorkerFileError extends Error {}
+
 /**
- * Elimina un archivo anterior si la URL guardada es del bucket de documentos y de la misma
- * organización (la URL puede venir del cliente: no debe borrar archivos ajenos).
- * No lanza; solo registra advertencia si falla (evita bloquear el flujo principal).
+ * Elimina un archivo ya reemplazado, solo si está bajo la carpeta de ESE trabajador.
+ * No lanza: en el peor caso queda un archivo huérfano.
  */
-async function tryRemoveContractsStorageObjectByUrl(
+async function removeReplacedWorkerFile(
   storedUrl: string | null | undefined,
-  organizationId: string
+  organizationId: string,
+  workerId: string
 ): Promise<void> {
   const parsed = parseStoredUrl(storedUrl);
   if (!parsed || parsed.bucket !== WORKER_DOCS_BUCKET) return;
-  if (!isPathOwnedByOrganization(parsed.path, organizationId)) return;
+  if (!parsed.path.startsWith(`${organizationId}/workers/${workerId}/`)) return;
   const { error } = await removeFile(WORKER_DOCS_BUCKET, parsed.path);
   if (error) {
-    console.warn(
-      '[upsertWorkerDocument] No se pudo eliminar archivo anterior en storage:',
-      error.message,
-      parsed.path
-    );
+    console.warn('[workers] No se pudo eliminar el archivo anterior:', error.message, parsed.path);
   }
+}
+
+/**
+ * Guarda el archivo nuevo, actualiza la base y solo entonces quita el anterior.
+ * Si algo falla, el anterior se conserva y el nuevo se limpia.
+ */
+async function replaceWorkerFile<T>(params: {
+  organizationId: string;
+  workerId: string;
+  /** Ruta sin extensión, relativa a la carpeta del trabajador. */
+  name: string;
+  base64: string;
+  previousUrl: string | null | undefined;
+  persist: (storedUrl: string) => Promise<T>;
+}): Promise<T> {
+  const buffer = Buffer.from(params.base64, 'base64');
+  if (buffer.length > MAX_UPLOAD_BYTES) {
+    throw new WorkerFileError('El archivo no debe superar 10 MB');
+  }
+  const ext = requireDocumentKind(buffer);
+  const fileName = `${params.organizationId}/workers/${params.workerId}/${params.name}.${ext}`;
+  const { error } = await saveFile(WORKER_DOCS_BUCKET, fileName, buffer, { upsert: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  let result: T;
+  try {
+    result = await params.persist(buildStoredUrl(WORKER_DOCS_BUCKET, fileName));
+  } catch (e) {
+    await removeFile(WORKER_DOCS_BUCKET, fileName);
+    throw e;
+  }
+  await removeReplacedWorkerFile(params.previousUrl, params.organizationId, params.workerId);
+  return result;
 }
 
 export interface CreateWorkerInput {
@@ -469,15 +502,15 @@ export async function updateWorker(
 function requireDocumentKind(buffer: Buffer): UploadKind {
   const kind = detectUploadKind(buffer);
   if (!kind) {
-    // Los controladores responden 400 cuando el mensaje menciona "10MB".
-    throw new Error('Archivo no admitido: debe ser PDF, JPG, PNG, GIF o WEBP de máximo 10MB');
+    throw new WorkerFileError('Archivo no admitido: debe ser PDF, JPG, PNG, GIF o WEBP');
   }
   return kind;
 }
 
 /**
  * Upserts a worker document (create or update by workerId + documentType).
- * Si hay archivo nuevo (`fileBase64` o `fileUrl` distinto al guardado), intenta borrar el anterior en Storage antes de subir/reemplazar (no falla si el borrado falla).
+ * El archivo anterior solo se quita después de guardar el nuevo y actualizar la base.
+ * `fileUrl` del cliente solo se acepta si es exactamente el ya guardado.
  */
 export async function upsertWorkerDocument(
   workerId: string,
@@ -507,56 +540,48 @@ export async function upsertWorkerDocument(
     select: { fileUrl: true },
   });
 
-  const textTrimmed = data.textValue?.trim() ?? null;
-  let fileTrimmed: string | null = data.fileUrl?.trim() ?? null;
-
-  const newFileBase64 = data.fileBase64?.trim();
-  if (newFileBase64) {
-    if (newFileBase64.length > 10 * 1024 * 1024) {
-      throw new Error('El archivo no debe superar 10MB');
-    }
-    const buffer = Buffer.from(newFileBase64, 'base64');
-    const ext = requireDocumentKind(buffer);
-    await tryRemoveContractsStorageObjectByUrl(existing?.fileUrl ?? null, organizationId);
-
-    const fileName = `${organizationId}/workers/${workerId}/${documentType}-${Date.now()}.${ext}`;
-    const { error: uploadError } = await saveFile(WORKER_DOCS_BUCKET, fileName, buffer, {
-      upsert: false,
-    });
-
-    if (uploadError) {
-      throw new Error(uploadError.message);
-    }
-    fileTrimmed = buildStoredUrl(WORKER_DOCS_BUCKET, fileName);
-  } else {
-    const nextUrl = fileTrimmed;
-    const prevUrl = existing?.fileUrl ?? null;
-    if (nextUrl != null && prevUrl != null && nextUrl !== prevUrl) {
-      await tryRemoveContractsStorageObjectByUrl(prevUrl, organizationId);
-    }
+  // Sin valor (null/undefined) se conserva lo guardado; "" borra el texto.
+  const textTrimmed = data.textValue == null ? undefined : data.textValue.trim() || null;
+  const previousUrl = existing?.fileUrl ?? null;
+  const clientUrl = data.fileUrl?.trim() || null;
+  if (clientUrl && clientUrl !== previousUrl) {
+    throw new WorkerFileError('fileUrl no permitido: sube el archivo');
   }
 
-  return prisma.workerDocument.upsert({
-    where: {
-      workerId_documentType: { workerId, documentType: docType },
-    },
-    create: {
-      workerId,
-      documentType: docType,
-      textValue: textTrimmed,
-      fileUrl: fileTrimmed,
-    },
-    update: {
-      textValue: textTrimmed,
-      fileUrl: fileTrimmed,
-    },
-    select: {
-      id: true,
-      documentType: true,
-      textValue: true,
-      fileUrl: true,
-      createdAt: true,
-    },
+  const persist = (fileUrl: string | undefined) =>
+    prisma.workerDocument.upsert({
+      where: {
+        workerId_documentType: { workerId, documentType: docType },
+      },
+      create: {
+        workerId,
+        documentType: docType,
+        textValue: textTrimmed ?? null,
+        fileUrl: fileUrl ?? null,
+      },
+      update: {
+        textValue: textTrimmed,
+        fileUrl,
+      },
+      select: {
+        id: true,
+        documentType: true,
+        textValue: true,
+        fileUrl: true,
+        createdAt: true,
+      },
+    });
+
+  const newFileBase64 = data.fileBase64?.trim();
+  if (!newFileBase64) return persist(undefined);
+
+  return replaceWorkerFile({
+    organizationId,
+    workerId,
+    name: `${documentType}-${Date.now()}`,
+    base64: newFileBase64,
+    previousUrl,
+    persist,
   });
 }
 
@@ -571,10 +596,7 @@ export async function uploadSignedWorkerContractFile(
 ): Promise<{ id: string; signedFileUrl: string } | null> {
   const trimmed = fileBase64.trim();
   if (!trimmed) {
-    throw new Error('fileBase64 es requerido');
-  }
-  if (trimmed.length > 10 * 1024 * 1024) {
-    throw new Error('El archivo no debe superar 10MB');
+    throw new WorkerFileError('fileBase64 es requerido');
   }
 
   const wc = await prisma.workerContract.findFirst({
@@ -587,26 +609,20 @@ export async function uploadSignedWorkerContractFile(
   });
   if (!wc) return null;
 
-  const buffer = Buffer.from(trimmed, 'base64');
-  const ext = requireDocumentKind(buffer);
-  await tryRemoveContractsStorageObjectByUrl(wc.signedFileUrl, organizationId);
-
-  const fileName = `${organizationId}/workers/${workerId}/contracts/${contractId}-signed-${Date.now()}.${ext}`;
-  const { error: uploadError } = await saveFile(WORKER_DOCS_BUCKET, fileName, buffer, {
-    upsert: false,
+  return replaceWorkerFile({
+    organizationId,
+    workerId,
+    name: `contracts/${contractId}-signed-${Date.now()}`,
+    base64: trimmed,
+    previousUrl: wc.signedFileUrl,
+    persist: async (signedFileUrl) => {
+      await prisma.workerContract.update({
+        where: { id: contractId },
+        data: { signedFileUrl },
+      });
+      return { id: contractId, signedFileUrl };
+    },
   });
-
-  if (uploadError) {
-    throw new Error(uploadError.message);
-  }
-  const signedFileUrl = buildStoredUrl(WORKER_DOCS_BUCKET, fileName);
-
-  await prisma.workerContract.update({
-    where: { id: contractId },
-    data: { signedFileUrl },
-  });
-
-  return { id: contractId, signedFileUrl };
 }
 
 /**

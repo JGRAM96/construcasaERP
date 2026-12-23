@@ -14,7 +14,6 @@ export const ASSIGNABLE_ORG_ROLES = [
   'admin',
   'residente',
   'compras',
-  'member',
 ] as const;
 
 function isAssignableRole(role: string): role is (typeof ASSIGNABLE_ORG_ROLES)[number] {
@@ -173,7 +172,7 @@ export async function createInvitation(
   if (!trimmedEmail) {
     return { error: 'El correo no es válido' };
   }
-  const roleNorm = role?.toLowerCase().trim() || 'member';
+  const roleNorm = role?.toLowerCase().trim();
   if (!isAssignableRole(roleNorm)) {
     return {
       error: `Rol inválido. Use: ${ASSIGNABLE_ORG_ROLES.join(', ')}`,

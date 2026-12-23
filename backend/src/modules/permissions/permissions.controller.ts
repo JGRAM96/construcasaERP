@@ -26,7 +26,7 @@ export async function listPermissionsHandler(req: Request, res: Response): Promi
       return;
     }
     if (isAccountAdminRole(role)) {
-      const permissions = await listAllPermissions();
+      const permissions = await listAllPermissions(organizationId);
       res.json({ permissions });
     } else {
       const permissions = await getPermissionsForRole(role ?? '', organizationId);
@@ -93,8 +93,19 @@ export async function updatePermissionHandler(req: Request, res: Response): Prom
     if (typeof body.canEdit === 'boolean') data.canEdit = body.canEdit;
     if (typeof body.canDelete === 'boolean') data.canDelete = body.canDelete;
     if (typeof body.canApprove === 'boolean') data.canApprove = body.canApprove;
-    const updated = await updatePermission(id, data, organizationId);
-    if (!updated) {
+    if (Object.keys(data).length === 0) {
+      res.status(400).json({ error: 'Validation error', message: 'No hay cambios que guardar.' });
+      return;
+    }
+    const result = await updatePermission(id, data, organizationId);
+    if (!result.ok && result.reason === 'admin_lockout') {
+      res.status(400).json({
+        error: 'Validation error',
+        message: 'El administrador no puede quitarse el acceso a la configuración de la empresa.',
+      });
+      return;
+    }
+    if (!result.ok) {
       res.status(403).json({
         error: 'Forbidden',
         message:
@@ -102,12 +113,13 @@ export async function updatePermissionHandler(req: Request, res: Response): Prom
       });
       return;
     }
+    const updated = result.permission;
     logAppInfo('Permissions.update', 'Role permission updated', {
       organizationId: req.organizationId,
       actorUserId: req.user?.id,
       permissionId: id,
-      targetRole: updated?.role ?? null,
-      resource: updated?.resource ?? null,
+      targetRole: updated.role,
+      resource: updated.resource,
       changedFields: Object.keys(data).join(','),
     });
     res.json(updated);

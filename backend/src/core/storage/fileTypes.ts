@@ -2,6 +2,9 @@
  * Tipos de archivo aceptados en las subidas, detectados por contenido (no por lo que declare el cliente).
  */
 
+/** Tamaño máximo del archivo real (no del texto base64). */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 export type UploadKind = 'pdf' | 'jpg' | 'png' | 'gif' | 'webp';
 
 export function detectUploadKind(data: Buffer): UploadKind | null {

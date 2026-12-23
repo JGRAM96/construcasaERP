@@ -14,8 +14,12 @@ import {
   getAdminConversionSignals,
   getAdminPriorities,
 } from "./admin.controller";
+import { requirePlatformAdmin } from "../../core/admin/requirePlatformAdmin";
+import { asAuthorizationGuard } from "../../core/middleware/authorizationGuard";
 
 const router = Router();
+
+router.use(asAuthorizationGuard(requirePlatformAdmin));
 
 function adminHandler(handler: RequestHandler): RequestHandler {
   return (req, res, next) => {

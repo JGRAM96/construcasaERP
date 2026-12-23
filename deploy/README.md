@@ -183,6 +183,10 @@ Todo debe decir **BIEN**. También se muestra solo cada vez que entras por SSH.
 Avisa si el respaldo tiene más de 26 horas o el disco pasa de 70 %.
 **El sistema no te manda correos**: tienes que mirar. Hazlo una vez por semana.
 
+El respaldo también **falla** si la base menciona un archivo (un contrato, un INE) que ya no está en el disco.
+Guarda lo que hay, pero no lo cuenta como éxito ni borra copias viejas. Suele ser un disco desconectado;
+si el archivo se perdió, recupéralo de una copia anterior antes de que pase mucho tiempo.
+
 Respaldo manual cuando quieras:
 
 ```bash
@@ -209,6 +213,16 @@ Son **dos** lugares:
 1. **Cloudflare** (deja llegar a la puerta): Zero Trust → Access → Applications → la aplicación → Policies → en "Include → Emails" agrega su correo → Guardar.
 2. **El ERP** (deja entrar): Configuración → Usuarios → invitar su correo y elegir el rol.
 
+Los roles:
+
+- **owner** (dueño): quien crea la empresa, normalmente tú. Puede todo; no se puede eliminar ni cambiar de rol, y no se asigna por invitación.
+- **admin** (en pantalla "Administrativo"): acceso amplio: configuración, usuarios y permisos.
+- **residente** (residente de obra): asistencia, estimaciones y parte del personal, en sus obras.
+- **compras**: pedidos, proveedores y aprobaciones de compra.
+
+De inicio, los documentos del trabajador (INE, NSS, constancia fiscal, contratos firmados, CURP y sueldo)
+solo los ven owner y admin. Los permisos se ajustan en Configuración → Permisos.
+
 La persona abre <https://obras.construcasaarquitectos.com>, escribe su correo, recibe un código de Cloudflare y entra. No hay contraseñas.
 La invitación vence en 7 días; si no entró a tiempo, invítala otra vez.
 
@@ -227,6 +241,8 @@ sudo bash /opt/construcasa/deploy/update.sh
 ```
 
 Primero respalda. Si el respaldo falla, no actualiza nada.
+Si la versión nueva no arranca bien, regresa sola a la anterior. Si además alcanzó a cambiar la base de datos,
+te muestra el comando exacto para restaurar el respaldo recién hecho: cópialo antes de cerrar la ventana.
 
 ## Volver a un respaldo anterior
 
@@ -238,7 +254,11 @@ sudo bash /opt/construcasa/deploy/restore.sh            # la más reciente
 sudo bash /opt/construcasa/deploy/restore.sh abc12345   # una concreta de la lista
 ```
 
-Te pide escribir `RESTAURAR`. Antes respalda cómo está todo ahora.
+Te pide escribir `RESTAURAR`. Antes respalda cómo está todo ahora, y prepara y revisa todo antes de cambiar nada.
+Si algo falla a la mitad, regresa como estaba. Lo que había antes queda guardado en la base
+`construcasa_anterior_FECHA` y en `/srv/construcasa/files/.anterior-FECHA`; no se borra solo y ocupa disco.
+Sin indicar cuál, elige la copia completa más reciente: no las hechas justo antes de restaurar, ni las de un
+sistema sin usuarios, ni las marcadas `incompleta`.
 Si ese respaldo previo falla porque el sistema está muy dañado, agrega `--sin-respaldo-previo`.
 
 ## Si la mini PC se muere o se la roban

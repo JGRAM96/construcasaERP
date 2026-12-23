@@ -16,7 +16,7 @@ import {
 } from '../services/organizations.service';
 import { parseOrganizationPlanType } from '../../../core/plans/plan.service';
 import {
-  deleteOrganizationStorageFiles,
+  trashOrganizationStorageFiles,
   deleteOrganizationWithCascade,
 } from '../services/organizationExportDelete.service';
 import { buildOrganizationExportXlsxBuffer } from '../services/organizationExportXlsx.service';
@@ -97,6 +97,21 @@ async function assertOrgAdmin(userId: string, organizationId: string): Promise<b
     });
     if (!m) return false;
     return isAccountAdminRole(m.role);
+  });
+}
+
+async function isOrgOwner(userId: string, organizationId: string): Promise<boolean> {
+  return runWithBypassOrganizationScope(async () => {
+    const org = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { ownerId: true },
+    });
+    if (!org) return false;
+    if (org.ownerId === userId) return true;
+    const m = await prisma.organizationUser.findFirst({
+      where: { userId, organizationId },
+    });
+    return m?.role.trim().toLowerCase() === 'owner';
   });
 }
 
@@ -181,18 +196,19 @@ export async function deleteOrganization(
       return;
     }
 
-    const ok = await assertOrgAdmin(userId, id);
+    const ok = await isOrgOwner(userId, id);
     if (!ok) {
       res.status(403).json({
         error: 'Forbidden',
-        message: 'Solo el propietario o un administrador puede eliminar la empresa',
+        message: 'Solo el propietario puede eliminar la empresa',
       });
       return;
     }
 
     await runWithOrganizationContext(id, async () => {
-      await deleteOrganizationStorageFiles(id);
+      // Primero la base (en transacción); los archivos solo se apartan si eso se confirmó.
       await deleteOrganizationWithCascade(id);
+      await trashOrganizationStorageFiles(id);
     });
 
     res.json({ ok: true, message: 'Organización eliminada' });

@@ -138,6 +138,10 @@ jobs:
           espera 401 "token inventado" -H 'Cf-Access-Jwt-Assertion: aaa.bbb.ccc' "http://$ip/backend/auth/me"
           espera 401 "correo falsificado" -H 'Cf-Access-Authenticated-User-Email: admin@example.test' "http://$ip/backend/auth/me"
           espera 404 "panel interno" "http://$ip/backend/admin/metrics"
+          # La web debe redirigir a la dirección pública, nunca a la interna del contenedor.
+          destino=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 20 -H 'Host: ci.example.test' "http://$ip/")
+          echo "redirección -> $destino"
+          [ "$destino" = "https://ci.example.test/dashboard" ]
           web=$(codigo "http://$ip/")
           echo "web -> $web"
           [ "$web" -ge 200 ] && [ "$web" -lt 500 ]

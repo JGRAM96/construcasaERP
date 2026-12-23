@@ -132,7 +132,7 @@ export default function ComprasDashboardPage() {
             Pedidos de material y aprobaciones
           </p>
         </div>
-        {firstProjectId && (
+        {firstProjectId && p.orders.canCreate && (
           <AppLink href={`/projects/${firstProjectId}/orders`}>
             <PrimaryButton>
               <Plus className="w-4 h-4" />
@@ -202,7 +202,7 @@ export default function ComprasDashboardPage() {
           <p className="text-tuvia-dark/60 text-sm py-8">Cargando…</p>
         ) : recentOrders.length === 0 ? (
           <p className="text-tuvia-dark/60 text-sm py-8">
-            No hay pedidos. Crea uno con el botón &quot;Nuevo pedido&quot;.
+            No hay pedidos todavía.
           </p>
         ) : (
           <div className="space-y-3">

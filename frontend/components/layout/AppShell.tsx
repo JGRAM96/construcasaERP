@@ -10,6 +10,7 @@ import { PlanFeatureLockedToastHost } from "@/components/plan/PlanFeatureLockedT
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { WelcomeSeedNoticeBanner } from "@/components/subscription/WelcomeSeedNoticeBanner";
 import { ReportProblemFab } from "@/components/feedback/ReportProblemFab";
+import { PAYROLL_ENABLED } from "@/lib/internalMode";
 import { AppAuthProvider, usePermissions } from "@/hooks/useUserRole";
 import { AppToastProvider } from "@/components/ui/AppToastProvider";
 import { AppQueryProvider } from "@/components/providers/AppQueryProvider";
@@ -167,7 +168,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         <Topbar title={title} onMenuClick={() => setSidebarOpen(true)} />
         {showWelcomeSeedNotice ? <WelcomeSeedNoticeBanner /> : null}
         <main className="flex-1 overflow-auto p-4 sm:p-6">
-          <OnboardingChecklist />
+          {/* Guía "tu primera nómina": sin nómina solo estorba y consulta 20 semanas de asistencia. */}
+          {PAYROLL_ENABLED ? <OnboardingChecklist /> : null}
           {children}
         </main>
         <PlanFeatureLockedToastHost />

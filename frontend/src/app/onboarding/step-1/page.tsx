@@ -132,7 +132,7 @@ export default function OnboardingStep1Page() {
             Nombre
           </label>
           <p className="mt-1 text-xs text-tuvia-dark/55">
-            Este será el nombre de tu organización en Tuvia.
+            Este será el nombre de tu empresa en el sistema.
           </p>
           <input
             id="nombre"

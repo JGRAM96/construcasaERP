@@ -68,3 +68,18 @@ Firma digital, checador, reportes fotográficos, planos, nómina (sigue apagada)
 - `main`, el repo original `tuvia` y su nube no se tocan.
 - Ningún secreto en el repo.
 - Nada de datos reales hasta tener una restauración probada en la mini PC.
+
+## Estado al 23-dic-2026
+Paquetes 1 a 7 terminados. Se agregó una segunda ronda por la revisión independiente:
+permisos por puesto encendidos (también para archivos), pagos y pedidos sin duplicar,
+borrado de empresa seguro, respaldo que detecta archivos faltantes, redirecciones a la dirección pública.
+
+### Sin probar (solo se puede en la mini PC)
+- Token real de Cloudflare Access y túnel.
+- iPhone y Android reales.
+- rclone con Google Drive, disco cifrado con TPM, corte de luz.
+
+### Decisiones de Gustavo
+- ¿El residente puede ver importes de compras y facturas? Hoy sí.
+- ¿Tope de pagos a subcontratos? Hoy se puede pagar más de lo contratado.
+- Nómina: antes de encenderla, revisar qué ve el residente.

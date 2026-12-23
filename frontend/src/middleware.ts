@@ -34,11 +34,15 @@ function isUnder(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+/**
+ * Dentro de Docker `request.nextUrl` trae la dirección interna (0.0.0.0:3000), inútil para el
+ * navegador: se usa la dirección pública o, si no está definida (desarrollo), la cabecera Host.
+ */
 function redirectTo(request: NextRequest, pathname: string): NextResponse {
-  const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  url.search = "";
-  return NextResponse.redirect(url);
+  const host = request.headers.get("host");
+  const base =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || (host ? `http://${host}` : request.nextUrl.origin);
+  return NextResponse.redirect(new URL(pathname, base));
 }
 
 /** Página autónoma (sin redirigir, para no crear bucles). Los textos son constantes propias. */

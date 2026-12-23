@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { apiClient } from "@/lib/apiClient";
+import { PAYROLL_ENABLED } from "@/lib/internalMode";
 import { getApiOptions } from "@/lib/apiOptions";
 import { useUserRole, usePermissions } from "@/hooks/useUserRole";
 import { useProjectsListQuery } from "@/hooks/apiQueries";
@@ -62,10 +63,9 @@ export default function AdminDashboardPage() {
     setError(null);
     try {
       const projs = projects;
-      const payrollRes = await apiClient.get<{ payrolls: AdminDashboardPayroll[] }>(
-        "/payroll",
-        opts
-      );
+      const payrollRes = PAYROLL_ENABLED
+        ? await apiClient.get<{ payrolls: AdminDashboardPayroll[] }>("/payroll", opts)
+        : { payrolls: [] };
       setPayrolls(payrollRes.payrolls ?? []);
 
       const ordersRes = await Promise.all(

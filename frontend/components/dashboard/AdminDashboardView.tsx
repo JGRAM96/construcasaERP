@@ -1,5 +1,6 @@
 "use client";
 
+import { PAYROLL_ENABLED } from "@/lib/internalMode";
 import { AppLink } from "@/components/ui/AppLink";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import {
@@ -88,7 +89,7 @@ export function AdminDashboardView({
         <div>
           <h1 className="text-lg sm:text-xl font-semibold text-tuvia-dark">Dashboard</h1>
           <p className="text-sm sm:text-base text-tuvia-dark/60 mt-0.5">
-            Resumen de obras, pedidos y nóminas
+            {PAYROLL_ENABLED ? "Resumen de obras, pedidos y nóminas" : "Resumen de obras y pedidos"}
           </p>
         </div>
         {canViewReports && !planLoading && !financialDashboardLocked && (
@@ -133,6 +134,7 @@ export function AdminDashboardView({
             className="hover:shadow-md transition-shadow cursor-pointer"
           />
         </AppLink>
+        {PAYROLL_ENABLED && (
         <AppLink href={resolve("/payroll")} className="block w-full min-w-0 overflow-hidden">
           <StatCard
             title="Nómina semanal"
@@ -141,6 +143,7 @@ export function AdminDashboardView({
             className="hover:shadow-md transition-shadow cursor-pointer"
           />
         </AppLink>
+        )}
         <div className="w-full min-w-0 overflow-hidden">
           <StatCard
             title="Presupuesto total"
@@ -230,6 +233,7 @@ export function AdminDashboardView({
           )}
         </div>
 
+        {PAYROLL_ENABLED && (
         <div className="rounded-lg bg-white p-4 sm:p-5 md:p-6 shadow-sm w-full min-w-0 overflow-hidden">
           <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2 min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold text-tuvia-dark truncate">
@@ -276,6 +280,7 @@ export function AdminDashboardView({
             </div>
           )}
         </div>
+        )}
       </div>
 
     </div>

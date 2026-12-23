@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { apiClient } from "@/lib/apiClient";
+import { PAYROLL_ENABLED } from "@/lib/internalMode";
 import { useUser } from "@/hooks/useUser";
 import {
   subscriptionAllowsWrites as computeSubscriptionAllowsWrites,
@@ -233,7 +234,10 @@ function useAppAuthData() {
     };
   }, [sessionLoading, roleLoading, sessionUser, organizationId]);
 
-  const permissions = buildPermissionsMatrix(apiPerms);
+  /** Con el módulo apagado nadie "tiene" nómina: así ninguna pantalla la muestra ni la consulta. */
+  const permissions = buildPermissionsMatrix(
+    PAYROLL_ENABLED ? apiPerms : apiPerms.filter((r) => r.resource !== "payroll")
+  );
 
   const roleOrgLoading = sessionLoading || roleLoading;
   const waitingForPermissions = Boolean(

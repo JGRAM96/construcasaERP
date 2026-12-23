@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_TITLE,
-    template: "%s · Tuvia",
+    template: "%s · Construcasa Obras",
   },
   description: SITE_DESCRIPTION,
   keywords: [
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    siteName: "Tuvia",
+    siteName: "Construcasa Obras",
     images: [
       {
         url: SITE_IMAGE,

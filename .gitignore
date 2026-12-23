@@ -9,3 +9,7 @@ output/
 generated-contracts/
 backups/
 .DS_Store
+
+# Notas sueltas: suelen traer claves
+Nuevo Documento de texto*
+*.txt.local

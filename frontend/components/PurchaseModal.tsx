@@ -4,9 +4,11 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { FormField } from "@/components/ui/FormField";
+import { SecureStoragePdfLink } from "@/components/SecureStoragePdfLink";
 
 type Props = {
   orderId: string;
+  organizationId?: string | null;
   initialAmount?: number;
   initialInvoiceUrl?: string | null;
   suppliers: Array<{ id: string; name: string }>;
@@ -23,6 +25,7 @@ type Props = {
 
 export function PurchaseModal({
   orderId,
+  organizationId,
   initialAmount,
   initialInvoiceUrl,
   suppliers,
@@ -143,7 +146,7 @@ export function PurchaseModal({
                 ) : initialInvoiceUrl ? (
                   <span>
                     Documento actual adjunto{" "}
-                    <a href={initialInvoiceUrl} target="_blank" rel="noopener noreferrer" className="text-tuvia-primary hover:underline">Ver</a>
+                    <SecureStoragePdfLink href={initialInvoiceUrl} organizationId={organizationId} className="text-tuvia-primary hover:underline">Ver</SecureStoragePdfLink>
                     {" · "}
                     Sube uno nuevo para reemplazar
                   </span>

@@ -1,5 +1,5 @@
 /**
- * Recibos de pago de subcontratos (PDF + Supabase).
+ * Recibos de pago de subcontratos (PDF + almacenamiento en disco).
  * Plantilla canónica: templates/subcontract_receipt.html
  */
 
@@ -8,7 +8,7 @@ import fs from 'fs';
 import { prisma } from '../../../core/db/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { pdfService } from '../../pdf/services/pdf.service';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
 import { subcontractPaymentTypeToLabel } from '../../../mappers/subcontract.mapper';
 
 const TEMPLATES_DIR =
@@ -103,8 +103,7 @@ export async function generateSubcontractReceipt(
   const projectId = payment.subcontract.projectId;
   const storagePath = `${STORAGE_PREFIX}/${organizationId}/${projectId}/${paymentId}.pdf`;
 
-  const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(storagePath, pdfBuffer, {
-    contentType: 'application/pdf',
+  const { error } = await saveFile(STORAGE_BUCKET, storagePath, pdfBuffer, {
     upsert: true,
   });
 
@@ -112,8 +111,7 @@ export async function generateSubcontractReceipt(
     throw new Error(`Error al subir recibo a storage: ${error.message}`);
   }
 
-  const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
-  const pdfUrl = urlData.publicUrl;
+  const pdfUrl = buildStoredUrl(STORAGE_BUCKET, storagePath);
 
   const payUp = await prisma.subcontractPayment.updateMany({
     where: {

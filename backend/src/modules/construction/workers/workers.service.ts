@@ -7,39 +7,30 @@
 import { prisma } from '../../../core/db/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { WorkerDocumentType } from '@prisma/client';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, removeFile, buildStoredUrl, parseStoredUrl } from '../../../core/storage/localStorage.service';
+import { isPathOwnedByOrganization } from '../../../core/storage/storageSignedUrl.service';
+import { detectUploadKind, UploadKind } from '../../../core/storage/fileTypes';
 
 const WORKER_DOCS_BUCKET = 'contracts';
 
 /**
- * Obtiene la ruta del objeto dentro del bucket a partir de la URL pública de Supabase Storage.
- */
-function extractContractsBucketObjectPath(
-  publicUrl: string | null | undefined
-): string | null {
-  if (!publicUrl || typeof publicUrl !== 'string') return null;
-  const marker = `/object/public/${WORKER_DOCS_BUCKET}/`;
-  const idx = publicUrl.indexOf(marker);
-  if (idx === -1) return null;
-  const path = publicUrl.slice(idx + marker.length).split('?')[0];
-  return path ? decodeURIComponent(path) : null;
-}
-
-/**
- * Elimina un objeto en Storage si la URL pertenece al bucket de contratos/documentos.
+ * Elimina un archivo anterior si la URL guardada es del bucket de documentos y de la misma
+ * organización (la URL puede venir del cliente: no debe borrar archivos ajenos).
  * No lanza; solo registra advertencia si falla (evita bloquear el flujo principal).
  */
 async function tryRemoveContractsStorageObjectByUrl(
-  publicUrl: string | null | undefined
+  storedUrl: string | null | undefined,
+  organizationId: string
 ): Promise<void> {
-  const path = extractContractsBucketObjectPath(publicUrl);
-  if (!path) return;
-  const { error } = await supabase.storage.from(WORKER_DOCS_BUCKET).remove([path]);
+  const parsed = parseStoredUrl(storedUrl);
+  if (!parsed || parsed.bucket !== WORKER_DOCS_BUCKET) return;
+  if (!isPathOwnedByOrganization(parsed.path, organizationId)) return;
+  const { error } = await removeFile(WORKER_DOCS_BUCKET, parsed.path);
   if (error) {
     console.warn(
       '[upsertWorkerDocument] No se pudo eliminar archivo anterior en storage:',
       error.message,
-      path
+      parsed.path
     );
   }
 }
@@ -474,26 +465,14 @@ export async function updateWorker(
   });
 }
 
-function inferMimeFromBase64Prefix(fileBase64: string): {
-  ext: string;
-  contentType: string;
-} {
-  if (fileBase64.startsWith('/9j/')) {
-    return { ext: 'jpg', contentType: 'image/jpeg' };
+/** Tipo real del archivo por su contenido; rechaza lo que no sea PDF o imagen. */
+function requireDocumentKind(buffer: Buffer): UploadKind {
+  const kind = detectUploadKind(buffer);
+  if (!kind) {
+    // Los controladores responden 400 cuando el mensaje menciona "10MB".
+    throw new Error('Archivo no admitido: debe ser PDF, JPG, PNG, GIF o WEBP de máximo 10MB');
   }
-  if (fileBase64.startsWith('iVBOR')) {
-    return { ext: 'png', contentType: 'image/png' };
-  }
-  if (fileBase64.startsWith('R0lGOD')) {
-    return { ext: 'gif', contentType: 'image/gif' };
-  }
-  if (fileBase64.startsWith('UklGR')) {
-    return { ext: 'webp', contentType: 'image/webp' };
-  }
-  if (fileBase64.startsWith('JVBERi')) {
-    return { ext: 'pdf', contentType: 'application/pdf' };
-  }
-  return { ext: 'pdf', contentType: 'application/pdf' };
+  return kind;
 }
 
 /**
@@ -536,25 +515,24 @@ export async function upsertWorkerDocument(
     if (newFileBase64.length > 10 * 1024 * 1024) {
       throw new Error('El archivo no debe superar 10MB');
     }
-    await tryRemoveContractsStorageObjectByUrl(existing?.fileUrl ?? null);
-
     const buffer = Buffer.from(newFileBase64, 'base64');
-    const { ext, contentType } = inferMimeFromBase64Prefix(newFileBase64);
+    const ext = requireDocumentKind(buffer);
+    await tryRemoveContractsStorageObjectByUrl(existing?.fileUrl ?? null, organizationId);
+
     const fileName = `${organizationId}/workers/${workerId}/${documentType}-${Date.now()}.${ext}`;
-    const { error: uploadError } = await supabase.storage
-      .from(WORKER_DOCS_BUCKET)
-      .upload(fileName, buffer, { contentType, upsert: false });
+    const { error: uploadError } = await saveFile(WORKER_DOCS_BUCKET, fileName, buffer, {
+      upsert: false,
+    });
 
     if (uploadError) {
       throw new Error(uploadError.message);
     }
-    const { data: urlData } = supabase.storage.from(WORKER_DOCS_BUCKET).getPublicUrl(fileName);
-    fileTrimmed = urlData.publicUrl;
+    fileTrimmed = buildStoredUrl(WORKER_DOCS_BUCKET, fileName);
   } else {
     const nextUrl = fileTrimmed;
     const prevUrl = existing?.fileUrl ?? null;
     if (nextUrl != null && prevUrl != null && nextUrl !== prevUrl) {
-      await tryRemoveContractsStorageObjectByUrl(prevUrl);
+      await tryRemoveContractsStorageObjectByUrl(prevUrl, organizationId);
     }
   }
 
@@ -609,28 +587,26 @@ export async function uploadSignedWorkerContractFile(
   });
   if (!wc) return null;
 
-  await tryRemoveContractsStorageObjectByUrl(wc.signedFileUrl);
-
   const buffer = Buffer.from(trimmed, 'base64');
-  const { ext, contentType } = inferMimeFromBase64Prefix(trimmed);
+  const ext = requireDocumentKind(buffer);
+  await tryRemoveContractsStorageObjectByUrl(wc.signedFileUrl, organizationId);
+
   const fileName = `${organizationId}/workers/${workerId}/contracts/${contractId}-signed-${Date.now()}.${ext}`;
-  const { error: uploadError } = await supabase.storage
-    .from(WORKER_DOCS_BUCKET)
-    .upload(fileName, buffer, { contentType, upsert: false });
+  const { error: uploadError } = await saveFile(WORKER_DOCS_BUCKET, fileName, buffer, {
+    upsert: false,
+  });
 
   if (uploadError) {
     throw new Error(uploadError.message);
   }
-  const { data: urlData } = supabase.storage
-    .from(WORKER_DOCS_BUCKET)
-    .getPublicUrl(fileName);
+  const signedFileUrl = buildStoredUrl(WORKER_DOCS_BUCKET, fileName);
 
   await prisma.workerContract.update({
     where: { id: contractId },
-    data: { signedFileUrl: urlData.publicUrl },
+    data: { signedFileUrl },
   });
 
-  return { id: contractId, signedFileUrl: urlData.publicUrl };
+  return { id: contractId, signedFileUrl };
 }
 
 /**

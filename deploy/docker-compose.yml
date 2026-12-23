@@ -1,55 +1,143 @@
-# Construcasa ERP — todo en una PC virtual.
-# Uso: cd deploy && docker compose up -d --build
+# Construcasa ERP — todo en la mini PC.
+# Uso:  cd deploy && docker compose up -d --build
+# Las variables salen de deploy/.env (lo crea install.sh).
+# Ningún servicio publica puertos: la única entrada es el túnel de Cloudflare.
 name: construcasa
 
+x-comun: &comun
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
 services:
+  db:
+    <<: *comun
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: construcasa
+      POSTGRES_DB: construcasa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
+      TZ: America/Mexico_City
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [datos]
+    healthcheck:
+      # -h 127.0.0.1: durante la primera inicialización el servidor temporal no escucha por red.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "construcasa", "-d", "construcasa"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    shm_size: 256m
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+
   api:
+    <<: *comun
     build:
       context: ..
       dockerfile: backend/Dockerfile
-    env_file: .env
+    # Lista explícita (sin env_file): la API no debe recibir la clave del respaldo ni la del túnel.
     environment:
       PORT: "3001"
-      INTERNAL_MODE: "true"
+      DATABASE_URL: postgresql://construcasa:${POSTGRES_PASSWORD}@db:5432/construcasa
+      DIRECT_URL: postgresql://construcasa:${POSTGRES_PASSWORD}@db:5432/construcasa
+      STORAGE_DIR: /data/files
+      FILES_SIGNING_SECRET: ${FILES_SIGNING_SECRET:?falta FILES_SIGNING_SECRET en .env}
+      AUTH_MODE: access
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?falta CF_ACCESS_TEAM_DOMAIN en .env}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:?falta CF_ACCESS_AUD en .env}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?falta INITIAL_ADMIN_EMAIL en .env}
+      PUBLIC_URL: ${PUBLIC_URL:?falta PUBLIC_URL en .env}
       FRONTEND_URL: ${PUBLIC_URL}
       CORS_ORIGINS: ${PUBLIC_URL}
-    restart: unless-stopped
-    mem_limit: 2g
+      INTERNAL_MODE: "true"
+      MODULE_PAYROLL: ${MODULE_PAYROLL:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      TZ: America/Mexico_City
+    volumes:
+      - type: bind
+        source: ${FILES_DIR:-/srv/construcasa/files}
+        target: /data/files
+        bind:
+          create_host_path: false # si falta la carpeta, fallar en vez de crearla como root
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app, datos]
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 8
+      start_period: 120s
+    init: true # recoge los procesos de Chromium
+    shm_size: 256m
+    mem_limit: 3g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
   web:
+    <<: *comun
     build:
       context: ../frontend
       args:
-        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
         NEXT_PUBLIC_SITE_URL: ${PUBLIC_URL}
+        NEXT_PUBLIC_MODULE_PAYROLL: ${MODULE_PAYROLL:-false}
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
     environment:
       INTERNAL_API_URL: http://api:3001
+      TZ: America/Mexico_City
     depends_on:
       - api
-    restart: unless-stopped
-    mem_limit: 768m
+    networks: [app]
+    init: true
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
   proxy:
-    image: caddy:2-alpine
+    <<: *comun
+    image: caddy:2.11-alpine
+    user: "1000:1000"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data
+      - /config
     depends_on:
       - web
       - api
-    restart: unless-stopped
+    networks: [app, borde]
+    mem_limit: 256m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # el binario de la imagen la pide para poder ejecutarse
+    security_opt: ["no-new-privileges:true"]
 
   tunnel:
-    image: cloudflare/cloudflared:latest
+    <<: *comun
+    image: cloudflare/cloudflared:2026.10.4
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - proxy
-    restart: unless-stopped
+    networks: [borde]
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  app: {} # proxy, web y api (con salida a internet: la API lee las llaves de Cloudflare Access)
+  datos:
+    internal: true # db y api, sin salida
+  borde: {} # túnel y proxy
+
+volumes:
+  pgdata:

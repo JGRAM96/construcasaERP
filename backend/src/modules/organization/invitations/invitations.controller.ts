@@ -12,11 +12,13 @@ import { Request, Response } from "express";
 import { sendInvitationEmail } from "../../../core/email/email.service";
 import { prisma } from "../../../core/db/prisma";
 import { runWithBypassOrganizationScope } from "../../../core/db/organizationContext";
+import { consumeInvitation, findValidInvitations } from "../../../core/auth/accessUser.service";
+import { normalizeEmail } from "../../../core/auth/email";
 import { logAppError, logAppInfo } from "../../../core/logging/logger";
 
 /**
  * GET /organization/invitations/resolve-token?token=
- * Público: resuelve token → id de invitación (para `/accept-invite?token=` en el frontend).
+ * Resuelve token → id de invitación, solo para la persona invitada.
  */
 export async function getInvitationIdByTokenHandler(
   req: Request,
@@ -33,12 +35,14 @@ export async function getInvitationIdByTokenHandler(
       return;
     }
 
-    const row = await prisma.organizationInvitation.findFirst({
-      where: { token: raw },
-      select: { id: true, expiresAt: true },
-    });
+    const row = await runWithBypassOrganizationScope(() =>
+      prisma.organizationInvitation.findFirst({
+        where: { token: raw },
+        select: { id: true, email: true, expiresAt: true },
+      })
+    );
 
-    if (!row) {
+    if (!row || normalizeEmail(row.email) !== normalizeEmail(req.user?.email)) {
       res.status(404).json({
         code: "INVITE_INVALID",
         error: "Not found",
@@ -71,7 +75,8 @@ export async function getInvitationIdByTokenHandler(
 /**
  * POST /organization/invitations/accept
  * Body: { token: string }
- * Aceptación atómica por token (no exige coincidir email con la invitación).
+ * Aceptación atómica por token. El correo verificado debe ser el de la invitación:
+ * el enlace no le sirve a otra persona.
  */
 export async function acceptInvitationByTokenHandler(
   req: Request,
@@ -106,45 +111,18 @@ export async function acceptInvitationByTokenHandler(
         if (!inv) {
           return { err: "NOT_FOUND" as const };
         }
+        if (normalizeEmail(inv.email) !== normalizeEmail(email)) {
+          return { err: "EMAIL_MISMATCH" as const };
+        }
         if (inv.expiresAt <= new Date()) {
           return { err: "EXPIRED" as const };
         }
 
-        const emailForUser =
-          typeof email === "string" && email.trim()
-            ? email.trim()
-            : `sync-${userId}@users.internal`;
-        await tx.user.upsert({
-          where: { id: userId },
-          create: { id: userId, email: emailForUser, name: null },
-          update: {},
-        });
-
-        await tx.organizationUser.upsert({
-          where: {
-            organizationId_userId: {
-              organizationId: inv.organizationId,
-              userId,
-            },
-          },
-          create: {
-            organizationId: inv.organizationId,
-            userId,
-            role: inv.role,
-          },
-          update: { role: inv.role },
-        });
-        const del = await tx.organizationInvitation.deleteMany({
-          where: { token },
-        });
-        if (del.count < 1) {
+        const membership = await consumeInvitation(tx, inv, userId);
+        if (!membership) {
           return { err: "NOT_FOUND" as const };
         }
-        return {
-          err: null,
-          organizationId: inv.organizationId,
-          role: inv.role,
-        };
+        return { err: null, ...membership };
       })
     );
 
@@ -157,6 +135,14 @@ export async function acceptInvitationByTokenHandler(
       });
       return;
     }
+    if (result.err === "EMAIL_MISMATCH") {
+      res.status(403).json({
+        code: "INVITE_EMAIL_MISMATCH",
+        error: "Forbidden",
+        message: "Esta invitación es para otro correo.",
+      });
+      return;
+    }
     if (result.err === "EXPIRED") {
       res.status(410).json({
         code: "INVITE_EXPIRED",
@@ -166,23 +152,15 @@ export async function acceptInvitationByTokenHandler(
       });
       return;
     }
-    if (!result.err && result.organizationId && result.role != null) {
-      logAppInfo("invitations.accept", "Invitation accepted", {
-        organizationId: result.organizationId,
-        userId,
-        role: result.role,
-      });
-      res.json({
-        success: true,
-        organizationId: result.organizationId,
-        role: result.role,
-      });
-      return;
-    }
-
-    res.status(500).json({
-      error: "Error al aceptar invitación",
-      message: "Respuesta inesperada",
+    logAppInfo("invitations.accept", "Invitation accepted", {
+      organizationId: result.organizationId,
+      userId,
+      role: result.role,
+    });
+    res.json({
+      success: true,
+      organizationId: result.organizationId,
+      role: result.role,
     });
   } catch (err) {
     logAppError("invitations.accept", err, {
@@ -211,15 +189,11 @@ export async function declineInvitationHandler(
       }
 
       const { id } = req.params;
-      const emailNorm = email.trim().toLowerCase();
       const invitation = await prisma.organizationInvitation.findFirst({
-        where: {
-          id,
-          email: emailNorm,
-        },
+        where: { id },
       });
 
-      if (!invitation) {
+      if (!invitation || normalizeEmail(invitation.email) !== normalizeEmail(email)) {
         res.status(404).json({
           error: "Not found",
           message: "Invitación no encontrada",
@@ -228,7 +202,7 @@ export async function declineInvitationHandler(
       }
 
       await prisma.organizationInvitation.deleteMany({
-        where: { id, email: emailNorm },
+        where: { id, organizationId: invitation.organizationId },
       });
 
       logAppInfo("invitations.decline", "Invitation declined", {
@@ -403,18 +377,7 @@ export async function getMyInvitationsHandler(
         return;
       }
 
-      const invitations = await prisma.organizationInvitation.findMany({
-        where: {
-          email: email.toLowerCase(),
-          expiresAt: { gt: new Date() },
-        },
-        include: {
-          organization: {
-            select: { id: true, name: true },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      });
+      const invitations = await findValidInvitations(prisma, normalizeEmail(email) ?? "");
 
       const result = invitations.map((inv) => ({
         id: inv.id,

@@ -10,6 +10,10 @@ import {
   getHighestPlanAmongOwnedOrganizations,
   getPlanDefinition,
 } from '../../../core/plans/plan.service';
+import {
+  lockAndCountOrganizations,
+  mayCreateOrganization,
+} from '../../../core/organizations/organizationCreation';
 import { seedOrganizationWelcomeData } from './organizationWelcomeSeed.service';
 
 export interface CreateOrganizationResult {
@@ -102,6 +106,10 @@ async function createOrganizationInner(
   trialEndsAt.setDate(trialEndsAt.getDate() + 14);
 
   const organization = await prisma.$transaction(async (tx) => {
+    if (!mayCreateOrganization(userEmail, await lockAndCountOrganizations(tx))) {
+      return null;
+    }
+
     const org = await tx.organization.create({
       data: {
         name: trimmedName,
@@ -121,7 +129,15 @@ async function createOrganizationInner(
     });
 
     return org;
-  });
+  }, { maxWait: 10_000, timeout: 15_000 });
+
+  if (!organization) {
+    return {
+      success: false,
+      error: 'Forbidden',
+      message: 'Solo el administrador inicial del sistema puede crear organizaciones.',
+    };
+  }
 
   try {
     await seedOrganizationWelcomeData(organization.id);

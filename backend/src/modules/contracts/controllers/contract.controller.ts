@@ -19,6 +19,11 @@ import {
   ContractFromTemplateError,
 } from '../services/contractFromTemplateGeneration.service';
 import { validateContractFromTemplatePayload } from '../validators/contractFromTemplate.validation';
+import { parseStoredUrl, readStoredFile } from '../../../core/storage/localStorage.service';
+import {
+  createSignedUrlForStoredUrl,
+  validateSignedStoragePathForTenant,
+} from '../../../core/storage/storageSignedUrl.service';
 import {
   generateSequentialContractId,
   uploadContractPdfToStorage,
@@ -234,7 +239,7 @@ function getReadableErrorMessage(error: unknown): string {
  */
 /**
  * GET /contracts/:id/download?workerId=
- * Valida organización y trabajador; redirige al PDF público en Supabase.
+ * Valida organización y trabajador; redirige a un enlace firmado del PDF.
  */
 export const downloadContractPdf = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -275,7 +280,22 @@ export const downloadContractPdf = async (req: Request, res: Response): Promise<
       return;
     }
 
-    res.redirect(302, contract.pdfPath.trim());
+    // La URL guardada no da acceso por sí sola: se redirige a un enlace firmado.
+    const storedUrl = contract.pdfPath.trim();
+    const parsed = parseStoredUrl(storedUrl);
+    const signed =
+      parsed && validateSignedStoragePathForTenant(parsed.path, organizationId).ok
+        ? await createSignedUrlForStoredUrl(storedUrl)
+        : null;
+    if (!signed?.ok) {
+      res.status(404).json({
+        error: 'Not found',
+        message: 'El PDF del contrato no está disponible',
+      });
+      return;
+    }
+
+    res.redirect(302, signed.signedUrl);
   } catch (error) {
     const message = getReadableErrorMessage(error);
     logAppError('ContractController.download', error);
@@ -1577,15 +1597,9 @@ export const generateBulkContracts = async (req: Request, res: Response): Promis
             if (!r.pdfPath?.trim()) {
               throw new Error('Falta URL de PDF en resultado de contrato');
             }
-            const resPdf = await fetch(r.pdfPath);
-            if (!resPdf.ok) {
-              throw new Error(
-                `No se pudo descargar el PDF: ${r.pdfPath} (${resPdf.status})`
-              );
-            }
             return {
               ...r,
-              pdfBuffer: Buffer.from(await resPdf.arrayBuffer()),
+              pdfBuffer: await readStoredFile(r.pdfPath),
             };
           }
         )

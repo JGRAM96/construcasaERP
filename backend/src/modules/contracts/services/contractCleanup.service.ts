@@ -3,8 +3,7 @@
  * No invoca nada automáticamente: uso manual o cron futuro.
  */
 
-import { supabase } from '../../../core/supabase/client';
-import { parseSupabasePublicStorageUrl } from '../../../core/storage/storageSignedUrl.service';
+import { removeFile, parseStoredUrl } from '../../../core/storage/localStorage.service';
 import { logAppError, logAppWarn } from '../../../core/logging/logger';
 import { prisma } from '../../../core/db/prisma';
 
@@ -26,7 +25,7 @@ function isContractToRemove(
 
 /**
  * Resuelve la clave de objeto bajo el bucket a partir de `Contract.pdfPath`
- * (URL pública de Supabase). Valida host y extrae `bucket` + `path` relativo.
+ * (`/files/<bucket>/<ruta>`).
  */
 function getContractsBucketPath(
   organizationId: string,
@@ -37,14 +36,14 @@ function getContractsBucketPath(
   if (!pdfPath?.trim()) {
     return { ok: false, reason: 'empty_pdfPath' };
   }
-  const parsed = parseSupabasePublicStorageUrl(pdfPath.trim());
+  const parsed = parseStoredUrl(pdfPath.trim());
   if (!parsed) {
     return { ok: false, reason: 'parse_failed' };
   }
   if (parsed.bucket !== CONTRACTS_BUCKET) {
     return { ok: false, reason: `bucket_${parsed.bucket}` };
   }
-  if (!parsed.path.startsWith(organizationId)) {
+  if (!parsed.path.startsWith(`${organizationId}/`)) {
     return { ok: false, reason: 'path_not_org_scoped' };
   }
   return { ok: true, path: parsed.path };
@@ -60,7 +59,7 @@ export type CleanupOldContractsForProjectResult = {
   /** `pdfPath` inválido o no seguro: sin borrado en Storage (BD aún se limpia). */
   storageSkippedCount: number;
   /**
-   * `remove` en Supabase falló: el registro se borró en BD pero pudo quedar
+   * El borrado en disco falló: el registro se borró en BD pero pudo quedar
    * el PDF en storage (revisar logs y limpiar manualmente o job posterior).
    */
   orphanedFiles: number;
@@ -125,9 +124,7 @@ export async function cleanupOldContractsForProject(
 
     const resolved = getContractsBucketPath(organizationId, contract.pdfPath);
     if (resolved.ok) {
-      const { error } = await supabase.storage
-        .from(CONTRACTS_BUCKET)
-        .remove([resolved.path]);
+      const { error } = await removeFile(CONTRACTS_BUCKET, resolved.path);
       if (error) {
         const msg = `Storage remove falló: ${contract.contractId} path=${resolved.path} ${error.message}`;
         logAppError('contractCleanup', new Error('storage remove failed'), {

@@ -17,20 +17,12 @@ import {
   createElement,
   type ReactNode,
 } from "react";
-import type { User } from "@supabase/supabase-js";
-import { usePathname } from "next/navigation";
 import { apiClient } from "@/lib/apiClient";
 import { useUser } from "@/hooks/useUser";
 import {
   subscriptionAllowsWrites as computeSubscriptionAllowsWrites,
 } from "@/lib/subscriptionGate";
 import { isAccountAdminRole } from "@/lib/accountRole";
-import {
-  DEMO_ORGANIZATION_ID,
-  DEMO_USER_EMAIL,
-  DEMO_USER_ID,
-} from "@/lib/demoConstants";
-
 export { isAccountAdminRole, isOperationalRole } from "@/lib/accountRole";
 
 export type Role = "admin" | "owner" | "residente" | "compras" | null;
@@ -100,48 +92,6 @@ type PermissionRecord = {
   canApprove: boolean;
 };
 
-/** Permisos demo: todo permitido (exploración UI). */
-function demoPermissionRecords(): PermissionRecord[] {
-  return APP_RESOURCES.map((resource) => ({
-    resource,
-    canView: true,
-    canCreate: true,
-    canEdit: true,
-    canDelete: true,
-    canApprove: true,
-  }));
-}
-
-function demoMemberships(): OrgMembership[] {
-  return [
-    {
-      id: DEMO_ORGANIZATION_ID,
-      name: "Organización demo",
-      role: "owner",
-      subscriptionStatus: "active",
-      trialEndsAt: null,
-      hasDemoSeedContent: false,
-    },
-  ];
-}
-
-const DEMO_USER = {
-  id: DEMO_USER_ID,
-  aud: "authenticated",
-  role: "authenticated",
-  email: DEMO_USER_EMAIL,
-  email_confirmed_at: new Date().toISOString(),
-  phone: "",
-  confirmed_at: new Date().toISOString(),
-  last_sign_in_at: new Date().toISOString(),
-  app_metadata: {},
-  user_metadata: {},
-  identities: [],
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-  factors: undefined,
-} as unknown as User;
-
 /** Matriz por recurso; solo flags atómicos desde la API. */
 export function buildPermissionsMatrix(
   records: PermissionRecord[]
@@ -170,9 +120,7 @@ export function buildPermissionsMatrix(
  * Debe usarse solo dentro de `AppAuthProvider` (una vez en el layout).
  */
 function useAppAuthData() {
-  const pathname = usePathname();
-  const isDemoRoute = pathname.startsWith("/demo");
-  const { user: sessionUser, loading: sessionLoading } = useUser();
+  const { user: sessionUser, loading: sessionLoading, accessStatus } = useUser();
   const [role, setRole] = useState<Role>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
@@ -182,7 +130,6 @@ function useAppAuthData() {
   const [permissionsReady, setPermissionsReady] = useState(false);
 
   const refetchUserRole = useCallback(async () => {
-    if (isDemoRoute) return;
     setRoleLoading(true);
     setUserRoleError(null);
     try {
@@ -230,10 +177,9 @@ function useAppAuthData() {
     } finally {
       setRoleLoading(false);
     }
-  }, [isDemoRoute]);
+  }, []);
 
   useEffect(() => {
-    if (isDemoRoute) return;
     if (sessionLoading) return;
 
     if (!sessionUser) {
@@ -246,10 +192,9 @@ function useAppAuthData() {
     }
 
     void refetchUserRole();
-  }, [isDemoRoute, sessionLoading, sessionUser, refetchUserRole]);
+  }, [sessionLoading, sessionUser, refetchUserRole]);
 
   useEffect(() => {
-    if (isDemoRoute) return;
     if (sessionLoading || roleLoading) return;
 
     if (!sessionUser) {
@@ -285,45 +230,37 @@ function useAppAuthData() {
     return () => {
       cancelled = true;
     };
-  }, [isDemoRoute, sessionLoading, roleLoading, sessionUser, organizationId]);
+  }, [sessionLoading, roleLoading, sessionUser, organizationId]);
 
-  const effectiveUser = isDemoRoute ? DEMO_USER : sessionUser;
-  const permissions = buildPermissionsMatrix(
-    isDemoRoute ? demoPermissionRecords() : apiPerms
-  );
+  const permissions = buildPermissionsMatrix(apiPerms);
 
   const roleOrgLoading = sessionLoading || roleLoading;
   const waitingForPermissions = Boolean(
-    effectiveUser && organizationId && !permissionsReady
+    sessionUser && organizationId && !permissionsReady
   );
-  const permissionsLoading =
-    isDemoRoute ? false : roleOrgLoading || waitingForPermissions;
-  const permissionsGateLoading =
-    isDemoRoute ? false : roleLoading || waitingForPermissions;
+  const permissionsLoading = roleOrgLoading || waitingForPermissions;
+  const permissionsGateLoading = roleLoading || waitingForPermissions;
 
   const activeMembership =
     organizationId != null
       ? organizations.find((o) => o.id === organizationId) ?? null
       : null;
 
-  const subscriptionAllowsWrites = isDemoRoute
-    ? true
-    : computeSubscriptionAllowsWrites(activeMembership);
-  const isOwner = isDemoRoute
-    ? true
-    : isAccountAdminRole(activeMembership?.role);
+  const subscriptionAllowsWrites = computeSubscriptionAllowsWrites(activeMembership);
+  const isOwner = isAccountAdminRole(activeMembership?.role);
   const canSeeSubscriptionBillingUi = isOwner;
 
   return {
-    role: isDemoRoute ? "owner" : role,
-    organizationId: isDemoRoute ? DEMO_ORGANIZATION_ID : organizationId,
-    organizations: isDemoRoute ? demoMemberships() : organizations,
-    user: effectiveUser,
-    sessionLoading: isDemoRoute ? false : sessionLoading,
-    roleLoading: isDemoRoute ? false : roleLoading,
-    userRoleError: isDemoRoute ? null : userRoleError,
+    role,
+    organizationId,
+    organizations,
+    user: sessionUser,
+    accessStatus,
+    sessionLoading,
+    roleLoading,
+    userRoleError,
     refetchUserRole,
-    permissionsReady: isDemoRoute ? true : permissionsReady,
+    permissionsReady,
     permissions,
     permissionsLoading,
     permissionsGateLoading,
@@ -390,6 +327,7 @@ export function usePermissions(organizationId?: string | null) {
   warnOrgMismatch(organizationId, ctx.organizationId);
   return {
     user: ctx.user,
+    accessStatus: ctx.accessStatus,
     sessionLoading: ctx.sessionLoading,
     loading: ctx.permissionsLoading,
     permissionsGateLoading: ctx.permissionsGateLoading,

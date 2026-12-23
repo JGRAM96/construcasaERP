@@ -1,0 +1,9 @@
+# Contexto de la imagen de la API (raíz del repo): solo backend/ y data/.
+*
+!backend
+!data
+backend/node_modules
+backend/dist
+**/.env
+**/.env.*
+**/*.log

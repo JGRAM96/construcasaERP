@@ -9,16 +9,8 @@ import {
   getSupplierPaymentById,
 } from './supplierPayments.service';
 import { generateSupplierPaymentReceiptPdf } from './supplierPaymentReceipt.service';
-import { supabase } from '../../core/supabase/client';
-
-function receiptExtensionFromContentType(ct: string | undefined): string {
-  const c = (ct ?? '').toLowerCase();
-  if (c.includes('pdf')) return 'pdf';
-  if (c.includes('jpeg') || c.includes('jpg')) return 'jpg';
-  if (c.includes('png')) return 'png';
-  if (c.includes('webp')) return 'webp';
-  return 'pdf';
-}
+import { saveFile, buildStoredUrl } from '../../core/storage/localStorage.service';
+import { detectUploadKind } from '../../core/storage/fileTypes';
 
 function getReadableErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -86,18 +78,18 @@ export async function createSupplierPaymentHandler(
         });
         return;
       }
-      const ext = receiptExtensionFromContentType(
-        body.receiptContentType ?? undefined
-      );
-      const contentType =
-        body.receiptContentType?.trim() || 'application/pdf';
-      const fileName = `${organizationId}/supplier-payment-receipts/${purchaseOrderId}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from('contracts')
-        .upload(fileName, buffer, {
-          contentType,
-          upsert: false,
+      const ext = detectUploadKind(buffer);
+      if (!ext || ext === 'gif') {
+        res.status(400).json({
+          error: 'Validation error',
+          message: 'El comprobante debe ser PDF, JPG, PNG o WEBP',
         });
+        return;
+      }
+      const fileName = `${organizationId}/supplier-payment-receipts/${purchaseOrderId}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
+        upsert: false,
+      });
       if (uploadError) {
         console.error(
           '[SupplierPaymentsController] Storage upload failed:',
@@ -109,10 +101,7 @@ export async function createSupplierPaymentHandler(
         });
         return;
       }
-      const { data: urlData } = supabase.storage
-        .from('contracts')
-        .getPublicUrl(fileName);
-      receiptUrl = urlData.publicUrl;
+      receiptUrl = buildStoredUrl('contracts', fileName);
     }
 
     const result = await createSupplierPayment(organizationId, {

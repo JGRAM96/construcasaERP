@@ -3,6 +3,7 @@
  * HTTP handlers for construction payroll.
  */
 
+import { isRbacEnforced } from '../../../core/config/internalMode';
 import { Request, Response } from 'express';
 import {
   generatePayroll,
@@ -69,7 +70,7 @@ async function memberCanCreateContracts(
   role: string | undefined,
   organizationId: string | undefined
 ): Promise<boolean> {
-  if (process.env.RBAC_ENFORCE !== 'true') {
+  if (!isRbacEnforced()) {
     return true;
   }
   const row = await findRolePermissionWithOrgFallback(

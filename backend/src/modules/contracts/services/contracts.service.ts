@@ -1,5 +1,5 @@
 /**
- * Persistencia de contratos y subida a Supabase Storage
+ * Persistencia de contratos y almacenamiento en disco
  */
 
 import { randomUUID } from 'node:crypto';
@@ -8,7 +8,7 @@ import archiver from 'archiver';
 import { Writable } from 'stream';
 import { prisma } from '../../../core/db/prisma';
 import { recordWorkerContractHistory } from '../../construction/workers/workerContractHistory.service';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
 import { pdfService } from '../../pdf/services/pdf.service';
 import { logAppInfo } from '../../../core/logging/logger';
 
@@ -48,14 +48,13 @@ export type UploadContractPdfResult = {
 };
 
 /**
- * Sube un PDF al bucket `contracts` y devuelve la URL pública.
+ * Sube un PDF al bucket `contracts` y devuelve su URL `/files/...`.
  */
 export async function uploadContractPdfToStorage(
   params: UploadContractPdfParams
 ): Promise<UploadContractPdfResult> {
   const storagePath = `${params.pathPrefix}/${params.fileName}`;
-  const { error } = await supabase.storage.from(CONTRACTS_BUCKET).upload(storagePath, params.pdfBuffer, {
-    contentType: 'application/pdf',
+  const { error } = await saveFile(CONTRACTS_BUCKET, storagePath, params.pdfBuffer, {
     upsert: true,
   });
 
@@ -63,9 +62,8 @@ export async function uploadContractPdfToStorage(
     throw new Error(`Error al subir PDF: ${error.message}`);
   }
 
-  const { data: urlData } = supabase.storage.from(CONTRACTS_BUCKET).getPublicUrl(storagePath);
   return {
-    publicUrl: urlData.publicUrl,
+    publicUrl: buildStoredUrl(CONTRACTS_BUCKET, storagePath),
     storagePath,
   };
 }
@@ -238,7 +236,7 @@ export async function generateUploadAndPersistBulkLaborContracts(params: {
       pdfBuffer,
     });
     if (!publicUrl?.trim()) {
-      throw new Error('No se pudo obtener la URL pública del PDF en Supabase');
+      throw new Error('No se pudo obtener la URL del PDF guardado');
     }
     const pdfPath = publicUrl.trim();
     const downloadFileName = sanitizeContractDownloadFileName(row.contractType, row.workerName);

@@ -13,7 +13,8 @@ import {
   addOrderInvoice,
   deleteOrder,
 } from './orders.service';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
+import { detectUploadKind } from '../../../core/storage/fileTypes';
 import {
   validateCreateOrderPayload,
   validateOrderStatusPayload,
@@ -215,13 +216,17 @@ export async function updateOrderStatusHandler(
           });
           return;
         }
-        const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
-        const { error: uploadError } = await supabase.storage
-          .from('contracts')
-          .upload(fileName, buffer, {
-            contentType: 'application/pdf',
-            upsert: false,
+        if (detectUploadKind(buffer) !== 'pdf') {
+          res.status(400).json({
+            error: 'Validation error',
+            message: 'El archivo debe ser un PDF',
           });
+          return;
+        }
+        const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
+        const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
+          upsert: false,
+        });
 
         if (uploadError) {
           logAppError('OrdersController.purchaseInvoiceUpload', uploadError, {
@@ -236,10 +241,7 @@ export async function updateOrderStatusHandler(
           return;
         }
 
-        const { data: urlData } = supabase.storage
-          .from('contracts')
-          .getPublicUrl(fileName);
-        invoiceUrl = urlData.publicUrl;
+        invoiceUrl = buildStoredUrl('contracts', fileName);
       }
 
       const result = await registerPurchase(
@@ -427,13 +429,17 @@ export async function addOrderInvoiceHandler(
         });
         return;
       }
-      const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
-      const { error: uploadError } = await supabase.storage
-        .from('contracts')
-        .upload(fileName, buffer, {
-          contentType: 'application/pdf',
-          upsert: false,
+      if (detectUploadKind(buffer) !== 'pdf') {
+        res.status(400).json({
+          error: 'Validation error',
+          message: 'El archivo debe ser un PDF',
         });
+        return;
+      }
+      const fileName = `${organizationId}/orders-invoices/${id}/${Date.now()}.pdf`;
+      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
+        upsert: false,
+      });
 
       if (uploadError) {
         logAppError('OrdersController.addInvoiceUpload', uploadError, {
@@ -448,10 +454,7 @@ export async function addOrderInvoiceHandler(
         return;
       }
 
-      const { data: urlData } = supabase.storage
-        .from('contracts')
-        .getPublicUrl(fileName);
-      invoiceUrl = urlData.publicUrl;
+      invoiceUrl = buildStoredUrl('contracts', fileName);
     }
 
     const result = await addOrderInvoice(id, organizationId, {

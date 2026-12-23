@@ -3,9 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -138,6 +137,7 @@ model ContractTemplateCustom {
   version         Int                       @default(1) @map("version")
   /// contract: contratos laborales / PDF; receipt: recibos y documentos independientes.
   type            CustomTemplateType        @default(contract) @map("template_type")
+  organization    Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   versions        ContractTemplateVersion[]
   workerContracts WorkerContract[]
 
@@ -257,6 +257,8 @@ model Organization {
   trialEmailLogs      TrialEmailLog[]
   automationEvents    AutomationEvent[]
   rolePermissions     RolePermission[]
+  suppliers           Supplier[]
+  customTemplates     ContractTemplateCustom[]
 
   @@map("organizations")
 }
@@ -454,6 +456,7 @@ model MaterialPurchase {
   order       MaterialOrder @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "material_purchases_order_fk")
   supplier    Supplier?     @relation(fields: [supplierId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
+  @@index([supplierId])
   @@map("material_purchases")
 }
 
@@ -645,6 +648,7 @@ model Supplier {
   materialPurchases  MaterialPurchase[]
   supplierPayments   SupplierPayment[]
   orderInvoices      order_invoices[] @relation("OrderInvoiceSupplier")
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("suppliers")
 }
@@ -733,8 +737,6 @@ model DemoRequest {
   @@map("demo_requests")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model project_schedules {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   project_id String

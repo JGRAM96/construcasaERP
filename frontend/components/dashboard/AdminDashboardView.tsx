@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import {
@@ -47,14 +46,6 @@ export type AdminDashboardViewProps = {
    * Navegación programática (clics en gráficas). Si se omite, `router.push(resolveHref(path))`.
    */
   navigateTo?: (path: string) => void;
-  /** Solo demo: copy arriba del contenido principal (tras el encabezado). */
-  demoConversionIntro?: ReactNode;
-  /** Solo demo: copy debajo de las tarjetas de métricas. */
-  demoConversionAfterMetrics?: ReactNode;
-  /** Solo demo: nota al pie. */
-  demoConversionFooter?: ReactNode;
-  /** Solo demo: bloque breve de confianza (credibilidad). */
-  demoConversionTrust?: ReactNode;
 };
 
 export function AdminDashboardView({
@@ -70,10 +61,6 @@ export function AdminDashboardView({
   hideFinancialLockedCard = false,
   resolveHref,
   navigateTo,
-  demoConversionIntro,
-  demoConversionAfterMetrics,
-  demoConversionFooter,
-  demoConversionTrust,
 }: AdminDashboardViewProps) {
   const router = useAppRouter();
   const resolve = resolveHref ?? ((p: string) => p);
@@ -115,7 +102,6 @@ export function AdminDashboardView({
         )}
       </div>
 
-      {demoConversionIntro}
 
       {canViewReports && !planLoading && financialDashboardLocked && !hideFinancialLockedCard && (
         <FinancialPlanLockedCard />
@@ -164,9 +150,7 @@ export function AdminDashboardView({
         </div>
       </div>
 
-      {demoConversionAfterMetrics}
 
-      {demoConversionTrust}
 
       {chartData.length > 0 && (
         <div className="w-full min-w-0 overflow-hidden">
@@ -294,7 +278,6 @@ export function AdminDashboardView({
         </div>
       </div>
 
-      {demoConversionFooter}
     </div>
   );
 }

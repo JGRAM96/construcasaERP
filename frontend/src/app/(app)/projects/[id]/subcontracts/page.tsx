@@ -21,6 +21,8 @@ import { CardContainer } from "@/components/ui/CardContainer";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { FormField } from "@/components/ui/FormField";
 import { StatCard } from "@/components/ui/StatCard";
+import { SecureStoragePdfLink } from "@/components/SecureStoragePdfLink";
+import { openPendingTab } from "@/lib/storagePdfUrl";
 
 type SubcontractPayment = {
   id: string;
@@ -211,6 +213,8 @@ export default function ProjectSubcontractsPage() {
     const key = `${subcontractId}-${paymentId}`;
     setGeneratingReceiptKey(key);
     setError(null);
+    // Dentro del clic: en iPhone una pestaña abierta después de un await se bloquea.
+    const tab = openPendingTab();
     try {
       const res = await apiClient.raw(
         `/subcontracts/${subcontractId}/payments/${paymentId}/receipt`,
@@ -232,10 +236,11 @@ export default function ProjectSubcontractsPage() {
         throw new Error("La respuesta no es un PDF válido");
       }
       const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
+      tab.show(url);
       setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
       await loadSubcontracts();
     } catch (e) {
+      tab.close();
       setError(
         e instanceof Error ? e.message : "Error al generar el recibo"
       );
@@ -452,16 +457,14 @@ export default function ProjectSubcontractsPage() {
                                   {formatDate(p.date)}
                                 </span>
                                 {p.receiptPdfPath && (
-                                  <a
+                                  <SecureStoragePdfLink
                                     href={p.receiptPdfPath}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
+                                    organizationId={organizationId}
                                     className="ml-2 inline-flex items-center gap-0.5 text-xs text-tuvia-primary hover:underline"
                                   >
                                     <ExternalLink className="w-3 h-3" />
                                     PDF archivado
-                                  </a>
+                                  </SecureStoragePdfLink>
                                 )}
                               </div>
                               <div className="flex items-center gap-1 shrink-0">

@@ -1,64 +1,64 @@
 /**
- * Middleware de autenticación Supabase
- * Valida el JWT del header Authorization y obtiene el usuario
+ * Autenticación con Cloudflare Access.
+ * Deja `req.user = { id, email }`, donde `id` es la fila de `users`.
  */
 
-import { Request, Response, NextFunction } from 'express';
-import { supabase } from '../supabase/client';
+import { Request, Response, NextFunction } from "express";
+import { ApiError, isApiError, sendApiError } from "../http/apiError";
+import { ErrorCodes } from "../http/errorCodes";
+import { logAppError, logAppWarn } from "../logging/logger";
+import {
+  IdentityProviderUnavailableError,
+  InvalidIdentityError,
+  readAccessToken,
+  verifyAccessToken,
+} from "./accessToken";
+import { resolveAccessUser } from "./accessUser.service";
+import { readAuthConfig } from "./authConfig";
 
-const BEARER_PREFIX = 'Bearer ';
+async function readVerifiedEmail(req: Request): Promise<string> {
+  const { config, errors } = readAuthConfig();
+  if (!config) {
+    throw new Error(`Configuración de acceso inválida: ${errors.join(" ")}`);
+  }
+  if (config.mode === "dev") return config.email;
+
+  const token = readAccessToken(req);
+  if (!token) throw new InvalidIdentityError("Petición sin token de Cloudflare Access");
+  return verifyAccessToken(token, config);
+}
+
+function toAuthApiError(err: unknown): ApiError {
+  if (isApiError(err)) return err;
+  if (err instanceof InvalidIdentityError) {
+    logAppWarn("auth", err.message);
+    return new ApiError(
+      401,
+      ErrorCodes.UNAUTHORIZED,
+      "Tu sesión no es válida o ya venció. Vuelve a entrar."
+    );
+  }
+  logAppError("auth", err);
+  if (err instanceof IdentityProviderUnavailableError) {
+    return new ApiError(
+      503,
+      ErrorCodes.AUTH_UNAVAILABLE,
+      "No se pudo verificar tu identidad con Cloudflare. Intenta de nuevo en un momento."
+    );
+  }
+  return ApiError.internalSafe();
+}
 
 export async function authenticateUser(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith(BEARER_PREFIX)) {
-    res.status(401).json({
-      error: 'No autorizado',
-      message: 'Se requiere header Authorization: Bearer <token>',
-    });
-    return;
-  }
-
-  const token = authHeader.slice(BEARER_PREFIX.length).trim();
-  if (!token) {
-    res.status(401).json({
-      error: 'No autorizado',
-      message: 'Token inválido o vacío',
-    });
-    return;
-  }
-
   try {
-    const { data, error } = await supabase.auth.getUser(token);
-
-    if (error) {
-      console.warn('[Auth] Error validando token:', error.message);
-      res.status(401).json({
-        error: 'No autorizado',
-        message: 'Token inválido o expirado',
-      });
-      return;
-    }
-
-    if (!data?.user) {
-      res.status(401).json({
-        error: 'No autorizado',
-        message: 'Usuario no encontrado',
-      });
-      return;
-    }
-
-    req.user = data.user;
-    next();
+    req.user = await resolveAccessUser(await readVerifiedEmail(req));
   } catch (err) {
-    console.error('[Auth] Error inesperado:', err);
-    res.status(401).json({
-      error: 'No autorizado',
-      message: 'Error al validar autenticación',
-    });
+    sendApiError(res, toAuthApiError(err));
+    return;
   }
+  next();
 }

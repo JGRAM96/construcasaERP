@@ -1,14 +1,40 @@
 # Proxy interno: el túnel de Cloudflare entra aquí (http://proxy:80).
-# /backend/*  → API (se quita el prefijo)
-# todo lo demás → web (Next.js)
+#   /backend/*  → API (se quita el prefijo)
+#   lo demás    → web (Next.js)
+# Host, Origin y Cf-Access-Jwt-Assertion pasan sin cambios (reverse_proxy los conserva).
+{
+	admin off
+	auto_https off
+	servers {
+		# Quien se conecta es cloudflared, dentro de la red de Docker.
+		trusted_proxies static private_ranges
+	}
+}
+
 :80 {
 	request_body {
 		max_size 25MB
 	}
-	handle_path /backend/* {
-		reverse_proxy api:3001
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
 	}
-	handle {
-		reverse_proxy web:3000
+
+	# "route" respeta el orden escrito: el bloqueo se evalúa antes que el proxy.
+	route {
+		# Panel de administración de la plataforma SaaS: no se usa aquí, no se expone.
+		@interno path /admin /admin/* /backend/admin /backend/admin/*
+		respond @interno 404
+
+		handle_path /backend/* {
+			reverse_proxy api:3001 {
+				# IP real del visitante según Cloudflare (la usa el límite de intentos de la API).
+				header_up X-Forwarded-For {http.request.header.Cf-Connecting-Ip}
+			}
+		}
+		handle {
+			reverse_proxy web:3000
+		}
 	}
 }

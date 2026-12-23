@@ -1,27 +1,34 @@
 import type cors from "cors";
 import { logAppWarn } from "../logging/logger";
 
-/** Misma forma que envía el navegador en `Origin` (sin barra final). */
+/** Misma forma que envía el navegador en `Origin` (sin ruta ni barra final). Vacío si no es una URL. */
 function normalizeBrowserOrigin(url: string): string {
-  return url.trim().replace(/\/+$/, "");
+  try {
+    const { origin } = new URL(url.trim());
+    return origin === "null" ? "" : origin;
+  } catch {
+    return "";
+  }
 }
 
 /**
- * Orígenes permitidos para CORS (navegador).
- * - `CORS_ORIGINS`: lista separada por comas (prioridad).
- * - Si falta: en no-producción se usan localhost habituales; en producción `FRONTEND_URL` si existe.
+ * Orígenes permitidos para CORS y para la protección anti-CSRF.
+ * - `PUBLIC_URL` y `CORS_ORIGINS` (lista separada por comas).
+ * - Si faltan ambas: en no-producción se usan localhost habituales; en producción `FRONTEND_URL` si existe.
  */
 export function getCorsAllowedOrigins(): string[] {
-  const raw = process.env.CORS_ORIGINS?.trim();
-  if (raw) {
-    return raw
-      .split(",")
-      .map((o) => normalizeBrowserOrigin(o))
-      .filter(Boolean);
+  const configured = [
+    process.env.PUBLIC_URL ?? "",
+    ...(process.env.CORS_ORIGINS ?? "").split(","),
+  ]
+    .map(normalizeBrowserOrigin)
+    .filter(Boolean);
+  if (configured.length > 0) {
+    return [...new Set(configured)];
   }
-  const single = process.env.FRONTEND_URL?.trim();
+  const single = normalizeBrowserOrigin(process.env.FRONTEND_URL ?? "");
   if (single) {
-    return [normalizeBrowserOrigin(single)];
+    return [single];
   }
   if (process.env.NODE_ENV !== "production") {
     return [
@@ -33,7 +40,7 @@ export function getCorsAllowedOrigins(): string[] {
   }
   logAppWarn(
     "cors",
-    "CORS_ORIGINS and FRONTEND_URL unset in production; browser origins may be blocked",
+    "PUBLIC_URL, CORS_ORIGINS and FRONTEND_URL unset in production; browser writes will be blocked",
     {}
   );
   return [];

@@ -12,13 +12,6 @@ import {
   organizationHasFinancialLedgerApiAccess,
 } from "@/lib/planFinancial";
 import { AdminDashboardView } from "@/components/dashboard/AdminDashboardView";
-import {
-  DashboardDemoIntro,
-  DashboardDemoAfterMetrics,
-  DashboardDemoDisclaimer,
-  DashboardDemoRegisterCta,
-  DemoTrustConfidenceBlock,
-} from "@/components/demo/demoConversionCopy";
 import type {
   AdminDashboardOrder,
   AdminDashboardPayroll,
@@ -30,8 +23,6 @@ import type {
 export default function AdminDashboardPage() {
   const pathname = usePathname();
   const isDemoRoute = pathname.startsWith("/demo");
-  const showDemoConversionCopy =
-    isDemoRoute && pathname.includes("/dashboard/admin");
   const { organizationId } = useUserRole();
   const { permissions: perms } = usePermissions();
   const { plan, loading: planLoading } = useOrganizationPlan(organizationId);
@@ -241,23 +232,6 @@ export default function AdminDashboardPage() {
       canViewReports={perms.reports.canView}
       financialDashboardLocked={financialDashboardLocked}
       planLoading={planLoading}
-      demoConversionIntro={
-        showDemoConversionCopy ? <DashboardDemoIntro /> : undefined
-      }
-      demoConversionAfterMetrics={
-        showDemoConversionCopy ? <DashboardDemoAfterMetrics /> : undefined
-      }
-      demoConversionTrust={
-        showDemoConversionCopy ? <DemoTrustConfidenceBlock /> : undefined
-      }
-      demoConversionFooter={
-        showDemoConversionCopy ? (
-          <>
-            <DashboardDemoDisclaimer />
-            <DashboardDemoRegisterCta />
-          </>
-        ) : undefined
-      }
     />
   );
 }

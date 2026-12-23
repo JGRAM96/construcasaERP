@@ -5,17 +5,9 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
 import { runWithBypassOrganizationScope } from '../../../core/db/organizationContext';
-import { supabase } from '../../../core/supabase/client';
+import { removeOrganizationTree } from '../../../core/storage/localStorage.service';
 
 const CONTRACTS_BUCKET = 'contracts';
-
-/**
- * Deben coincidir con:
- * - `payrollReceipt.service.ts` → PAYROLL_RECEIPTS_PREFIX
- * - `subcontractReceipt.service.ts` → STORAGE_PREFIX
- */
-const PAYROLL_RECEIPTS_PATH_PREFIX = 'payroll-receipts';
-const SUBCONTRACT_RECEIPTS_PATH_PREFIX = 'subcontract-receipts';
 
 /** Serializa Decimal, BigInt y Dates para JSON */
 function toExportJson(data: unknown): string {
@@ -111,35 +103,14 @@ export function serializeExportPayload(payload: Awaited<ReturnType<typeof buildO
 }
 
 /**
- * Elimina recursivamente objetos bajo el bucket `contracts` para los prefijos
- * usados al subir archivos: raíz de org, recibos de nómina y recibos de subcontrato.
- * (Cada prefijo se borra con la misma lógica recursiva; ver servicios de upload para paths.)
+ * Elimina los archivos de la organización: su carpeta raíz, recibos de nómina y de subcontrato.
+ * Un fallo se registra y no interrumpe el borrado de la organización.
  */
 export async function deleteOrganizationStorageFiles(organizationId: string): Promise<void> {
-  async function removePath(path: string): Promise<void> {
-    const { data: entries, error } = await supabase.storage.from(CONTRACTS_BUCKET).list(path, {
-      limit: 1000,
-    });
-    if (error) {
-      console.warn('[org-delete] list storage failed:', path, error.message);
-      return;
-    }
-    for (const entry of entries ?? []) {
-      const childPath = path ? `${path}/${entry.name}` : entry.name;
-      if (entry.metadata === null || entry.metadata === undefined) {
-        await removePath(childPath);
-      } else {
-        const { error: rmErr } = await supabase.storage.from(CONTRACTS_BUCKET).remove([childPath]);
-        if (rmErr) console.warn('[org-delete] remove failed:', childPath, rmErr.message);
-      }
-    }
+  const { errors } = await removeOrganizationTree(CONTRACTS_BUCKET, organizationId);
+  for (const { path, error } of errors) {
+    console.warn('[org-delete] remove failed:', path, error.message);
   }
-
-  // `organizationId/…` — contratos laborales, quick-contract, workers/, orders-invoices/, supplier-payment-receipts/, etc.
-  await removePath(organizationId);
-  // `payroll-receipts/{organizationId}/…` y `subcontract-receipts/{organizationId}/…` no cuelgan bajo la carpeta raíz del UUID
-  await removePath(`${PAYROLL_RECEIPTS_PATH_PREFIX}/${organizationId}`);
-  await removePath(`${SUBCONTRACT_RECEIPTS_PATH_PREFIX}/${organizationId}`);
 }
 
 /**

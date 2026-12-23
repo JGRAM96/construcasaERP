@@ -51,7 +51,9 @@ export async function closePdfBrowser(): Promise<void> {
 
 function registerShutdownHooks(): void {
   const onShutdown = () => {
-    void closePdfBrowser();
+    /** Al registrar un manejador Node ya no termina solo: hay que cerrar el proceso. */
+    void closePdfBrowser().finally(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
   };
   process.once("SIGINT", onShutdown);
   process.once("SIGTERM", onShutdown);

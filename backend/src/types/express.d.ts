@@ -11,6 +11,7 @@ import type { OrganizationPlanContext } from '../core/plans/plan.service';
 
 declare global {
   namespace Express {
+    /** Lo asigna authenticateUser: id de la fila en `users` y correo verificado en minúsculas. */
     interface UserPayload {
       id: string;
       email?: string;

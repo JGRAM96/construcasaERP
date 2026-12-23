@@ -6,6 +6,7 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from "@/lib/siteMetadata";
+import { ConnectionNotices } from "@/components/ConnectionNotices";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -65,6 +66,7 @@ export default function RootLayout({
     <html lang="es" className={inter.variable}>
       <body className={`${inter.className} antialiased min-h-screen bg-tuvia-light`}>
         {children}
+        <ConnectionNotices />
       </body>
     </html>
   );

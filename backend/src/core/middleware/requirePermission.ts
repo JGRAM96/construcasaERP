@@ -4,13 +4,14 @@
  * Must run after attachOrganizationId (requires req.role).
  *
  * Env:
- *   RBAC_ENFORCE=true|false  — if false, skip all checks
+ *   RBAC_ENFORCE=false — skips all checks (default: enforced)
  *   RBAC_LOG_ONLY=true|false — if true, log denial but allow request
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { findRolePermissionWithOrgFallback } from '../../modules/permissions/permissions.service';
 import { isAccountAdminRole } from '../organizations/accountRole';
+import { isRbacEnforced } from '../config/internalMode';
 import { isProduction } from '../logging/logger';
 
 export type PermissionAction =
@@ -28,7 +29,7 @@ function normalizeRole(role: string | undefined): string {
 }
 
 function shouldEnforce(): boolean {
-  return process.env.RBAC_ENFORCE === 'true';
+  return isRbacEnforced();
 }
 
 function isLogOnly(): boolean {

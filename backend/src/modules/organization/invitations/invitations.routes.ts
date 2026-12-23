@@ -15,7 +15,11 @@ import {
 
 export const invitationsRouter = Router();
 
-invitationsRouter.get("/invitations/resolve-token", getInvitationIdByTokenHandler);
+invitationsRouter.get(
+  "/invitations/resolve-token",
+  authenticateUser,
+  getInvitationIdByTokenHandler
+);
 
 invitationsRouter.get(
   "/invitations/me",

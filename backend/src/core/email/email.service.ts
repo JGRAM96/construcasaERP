@@ -1,7 +1,10 @@
 import { Resend } from "resend";
 import { logAppError } from "../logging/logger";
 
-export const resend = new Resend(process.env.RESEND_API_KEY);
+export const resend = new Resend(
+  // Sin clave el constructor lanza y tumba la API; los envíos ya revisan la variable.
+  process.env.RESEND_API_KEY || "sin_configurar"
+);
 
 /**
  * Email transaccional genérico (Resend). No lanza: errores a log.
@@ -20,7 +23,7 @@ export async function sendEmail(opts: {
     return;
   }
   const { error } = await resend.emails.send({
-    from: process.env.RESEND_FROM_EMAIL ?? "noreply@tuvia.com.mx",
+    from: process.env.RESEND_FROM_EMAIL ?? "obras@construcasaarquitectos.com",
     to,
     subject: opts.subject,
     html: opts.html,

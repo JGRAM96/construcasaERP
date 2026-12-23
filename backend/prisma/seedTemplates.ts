@@ -1,6 +1,11 @@
 /**
  * Seed de plantillas de contrato para el Constructor de Contratos de Obra México
  * Usa códigos de cláusula normalizados (DEC, OBJ, PAG, etc.)
+ *
+ * NO se ejecuta en el arranque, a propósito: contra el catálogo actual (data/clauses.csv)
+ * dos códigos no existen (FIR-001, PAG-007) y faltan más de 30 cláusulas marcadas OBL en
+ * data/archetypes.csv. Sin plantilla, el ensamblador usa todas las cláusulas del tipo.
+ * Requiere revisión legal antes de usarse. Ojo: borra las plantillas existentes.
  */
 
 import type { PrismaClient } from '@prisma/client';

@@ -4,10 +4,10 @@
 
 import { Request, Response } from 'express';
 import {
-  createSignedUrlForPublicStorageUrl,
-  parseSupabasePublicStorageUrl,
+  createSignedUrlForStoredUrl,
   validateSignedStoragePathForTenant,
 } from '../../core/storage/storageSignedUrl.service';
+import { parseStoredUrl } from '../../core/storage/localStorage.service';
 import { logAppWarn } from '../../core/logging/logger';
 
 function getReadableErrorMessage(error: unknown): string {
@@ -47,38 +47,44 @@ export async function postSignedStorageUrlHandler(
       return;
     }
 
-    const parsed = parseSupabasePublicStorageUrl(url);
-    if (parsed) {
-      const tenantCheck = validateSignedStoragePathForTenant(
-        parsed.path,
-        organizationId
-      );
-      if (!tenantCheck.ok) {
-        const userId =
-          typeof req.user?.id === 'string' ? req.user.id : '(anonymous)';
-        logAppWarn(
-          'storage.signedUrl.tenantDenied',
-          'Signed URL denied: path not owned by organization',
-          {
-            userId,
-            organizationId,
-            path:
-              parsed.path.length > 512
-                ? `${parsed.path.slice(0, 512)}…`
-                : parsed.path,
-            reason: tenantCheck.reason,
-          }
-        );
-        res.status(403).json({
-          error: 'Forbidden',
-          message:
-            'Access denied: resource does not belong to your organization',
-        });
-        return;
-      }
+    const parsed = parseStoredUrl(url);
+    if (!parsed) {
+      res.status(400).json({
+        error: 'No se pudo firmar URL',
+        message: 'URL de almacenamiento no válida',
+      });
+      return;
     }
 
-    const result = await createSignedUrlForPublicStorageUrl(url);
+    const tenantCheck = validateSignedStoragePathForTenant(
+      parsed.path,
+      organizationId
+    );
+    if (!tenantCheck.ok) {
+      const userId =
+        typeof req.user?.id === 'string' ? req.user.id : '(anonymous)';
+      logAppWarn(
+        'storage.signedUrl.tenantDenied',
+        'Signed URL denied: path not owned by organization',
+        {
+          userId,
+          organizationId,
+          path:
+            parsed.path.length > 512
+              ? `${parsed.path.slice(0, 512)}…`
+              : parsed.path,
+          reason: tenantCheck.reason,
+        }
+      );
+      res.status(403).json({
+        error: 'Forbidden',
+        message:
+          'Access denied: resource does not belong to your organization',
+      });
+      return;
+    }
+
+    const result = await createSignedUrlForStoredUrl(url);
     if (!result.ok) {
       const status = result.code === 'parse' || result.code === 'policy' ? 400 : 502;
       res.status(status).json({

@@ -30,12 +30,16 @@ function createAppQueryClient() {
         refetchOnWindowFocus: false,
         retry: 1,
         gcTime: RQ_PERSIST_GCTIME_MS,
+        networkMode: "always",
       },
+      // Nunca dejar escrituras en pausa para enviarlas al volver la red.
+      mutations: { networkMode: "always" },
     },
   });
 }
 
 const persistDehydrateOptions = {
+  shouldDehydrateMutation: () => false,
   shouldDehydrateQuery: (query: Query) =>
     defaultShouldDehydrateQuery(query) &&
     shouldPersistQueryToStorage(query),

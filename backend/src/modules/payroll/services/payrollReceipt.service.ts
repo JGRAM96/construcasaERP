@@ -15,7 +15,7 @@ import {
   type GeneratePdfFromHtmlOptions,
 } from '../../pdf/services/pdf.service';
 import { mergeTwoPdfBuffers } from '../../pdf/services/pdfMerge';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
 import { logAppError, logAppInfo, logAppWarn } from '../../../core/logging/logger';
 import { payrollQueue } from '../../../core/jobs/inMemoryJobQueue';
 
@@ -463,21 +463,15 @@ async function persistPayrollReceiptFromBuffer(params: {
 }): Promise<void> {
   const receiptId = randomUUID();
   const storagePath = `${PAYROLL_RECEIPTS_PREFIX}/${params.organizationId}/${params.payrollId}/${receiptId}.pdf`;
-  const { error } = await supabase.storage
-    .from(PAYROLL_RECEIPTS_BUCKET)
-    .upload(storagePath, params.pdfBuffer, {
-      contentType: 'application/pdf',
-      upsert: false,
-    });
+  const { error } = await saveFile(PAYROLL_RECEIPTS_BUCKET, storagePath, params.pdfBuffer, {
+    upsert: false,
+  });
 
   if (error) {
     throw new Error(`Error al subir recibo a storage: ${error.message}`);
   }
 
-  const { data: urlData } = supabase.storage
-    .from(PAYROLL_RECEIPTS_BUCKET)
-    .getPublicUrl(storagePath);
-  const pdfPath = urlData.publicUrl;
+  const pdfPath = buildStoredUrl(PAYROLL_RECEIPTS_BUCKET, storagePath);
 
   await prisma.payrollReceipt.create({
     data: {

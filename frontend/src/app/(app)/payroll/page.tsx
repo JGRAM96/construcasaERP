@@ -108,7 +108,7 @@ type PayrollItem = {
   amount: number | string;
   /** Comentario opcional por concepto (ítem de nómina). */
   notes?: string | null;
-  /** URL pública del PDF en Supabase (último contrato laboral del trabajador en la obra). */
+  /** URL guardada del PDF (último contrato laboral del trabajador en la obra). */
   contractPdfPath?: string | null;
   worker: {
     id: string;

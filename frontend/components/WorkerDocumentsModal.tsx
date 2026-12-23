@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { X, FileText, Download, Upload } from "lucide-react";
 import { apiClient } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
+import { SecureStoragePdfLink } from "@/components/SecureStoragePdfLink";
+import { getSignedFileUrl, isStoredFileUrl } from "@/lib/storagePdfUrl";
 
 type WorkerDocument = {
   type: string;
@@ -55,6 +57,54 @@ function fileToBase64(file: File): Promise<string> {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+/** Vista previa incrustada: los archivos guardados necesitan URL firmada antes del `src`. */
+function DocumentPreview({
+  url,
+  label,
+  isImage,
+  organizationId,
+}: {
+  url: string;
+  label: string;
+  isImage: boolean;
+  organizationId?: string | null;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSrc(null);
+    setError(null);
+    if (!isStoredFileUrl(url)) {
+      setSrc(url);
+      return;
+    }
+    getSignedFileUrl(url, organizationId)
+      .then((signed) => {
+        if (!cancelled) setSrc(signed);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "No se pudo cargar");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url, organizationId]);
+
+  if (error) return <span className="text-sm text-red-600">{error}</span>;
+  if (!src) return <span className="text-sm text-slate-500">Cargando…</span>;
+  return isImage ? (
+    <img
+      src={src}
+      alt={label}
+      className="max-w-full max-h-[280px] object-contain rounded border border-slate-200"
+    />
+  ) : (
+    <iframe src={src} title={label} className="w-full h-[280px] rounded border border-slate-200" />
+  );
 }
 
 export function WorkerDocumentsModal({
@@ -160,16 +210,14 @@ export function WorkerDocumentsModal({
                   </div>
                   <div className="flex items-center gap-2">
                     {url && (
-                      <a
+                      <SecureStoragePdfLink
                         href={url}
-                        download
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        organizationId={organizationId}
                         className="inline-flex items-center gap-1.5 text-sm font-medium text-tuvia-primary hover:underline"
                       >
                         <Download className="w-4 h-4" />
                         Descargar
-                      </a>
+                      </SecureStoragePdfLink>
                     )}
                     {showUpload && (
                       <>
@@ -198,27 +246,21 @@ export function WorkerDocumentsModal({
                 </div>
                 {url ? (
                   <div className="p-3 bg-white min-h-[160px] flex items-center justify-center">
-                    {isImage ? (
-                      <img
-                        src={url}
-                        alt={label}
-                        className="max-w-full max-h-[280px] object-contain rounded border border-slate-200"
-                      />
-                    ) : isPdf ? (
-                      <iframe
-                        src={url}
-                        title={label}
-                        className="w-full h-[280px] rounded border border-slate-200"
+                    {isImage || isPdf ? (
+                      <DocumentPreview
+                        url={url}
+                        label={label}
+                        isImage={isImage}
+                        organizationId={organizationId}
                       />
                     ) : (
-                      <a
+                      <SecureStoragePdfLink
                         href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        organizationId={organizationId}
                         className="text-sm text-tuvia-primary hover:underline"
                       >
                         Abrir documento
-                      </a>
+                      </SecureStoragePdfLink>
                     )}
                   </div>
                 ) : (

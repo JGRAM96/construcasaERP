@@ -15,6 +15,7 @@ import {
   createInvitation,
   listInvitations,
 } from './organization.users.service';
+import { isAccountAdminRole } from '../../../core/organizations/accountRole';
 import { logAppError, logAppInfo } from '../../../core/logging/logger';
 
 function getMessage(err: unknown): string {
@@ -33,7 +34,10 @@ export async function listUsersHandler(req: Request, res: Response): Promise<voi
     }
 
     const users = await listOrganizationUsers(organizationId);
-    const invitations = await listInvitations(organizationId);
+    // La lista de usuarios la usan otras pantallas; las invitaciones (con su token) solo el administrador.
+    const invitations = isAccountAdminRole(req.role)
+      ? await listInvitations(organizationId)
+      : [];
     res.json({ users, invitations });
   } catch (err) {
     logAppError('OrgUsers.list', err, {

@@ -1,67 +1,66 @@
 /**
- * Resolución de URLs de Supabase Storage a enlaces firmados (con reintentos).
- * Requiere sesión: POST /storage/signed-url
+ * Archivos guardados (`/files/...`): nunca se abren directo; se pide antes un enlace firmado
+ * a `POST /storage/signed-url`.
  */
 
 import { apiClient } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
+import { SessionExpiredError } from "@/lib/accessFetch";
 
-export function isProbablySupabaseStoragePublicUrl(url: string): boolean {
-  return typeof url === "string" && /\/storage\/v1\/object\/public\//.test(url);
+export function isStoredFileUrl(url: string): boolean {
+  return url.startsWith("/files/");
 }
 
-/**
- * Obtiene URL de visualización: firma Storage público; si no aplica, devuelve la original.
- */
-export async function resolveStorageDisplayUrl(
-  originalUrl: string,
-  deps: { getSignedUrl: (u: string) => Promise<string> },
-  options?: { maxRetries?: number }
+export async function getSignedFileUrl(
+  url: string,
+  organizationId: string | null | undefined
 ): Promise<string> {
-  if (!isProbablySupabaseStoragePublicUrl(originalUrl)) {
-    return originalUrl;
-  }
-  const retries = options?.maxRetries ?? 3;
-  let lastError: unknown;
-  for (let attempt = 0; attempt < retries; attempt++) {
-    try {
-      return await deps.getSignedUrl(originalUrl);
-    } catch (e) {
-      lastError = e;
-      if (attempt < retries - 1) {
-        await new Promise((r) => setTimeout(r, 250 * 2 ** attempt));
-      }
-    }
-  }
-  console.error(
-    "[storagePdfUrl] Fallo al obtener URL firmada tras reintentos; se usa URL original",
-    lastError
+  const data = await apiClient.post<{ signedUrl: string }>(
+    "/storage/signed-url",
+    { url },
+    { ...getApiOptions(organizationId), readOnly: true }
   );
-  return originalUrl;
+  return data.signedUrl;
 }
 
 /**
- * Abre PDF u objeto en nueva pestaña usando URL firmada cuando es Storage Supabase.
+ * Abre la pestaña dentro del clic (en iPhone se bloquea si se abre después de un `await`)
+ * y la llena cuando llega la URL.
+ */
+export function openPendingTab() {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  return {
+    blocked: !tab,
+    show(url: string) {
+      if (tab) tab.location.replace(url);
+      else window.location.assign(url);
+    },
+    close() {
+      tab?.close();
+    },
+  };
+}
+
+/**
+ * Abre un archivo guardado en pestaña nueva. Debe llamarse directamente desde el clic.
+ * `automatic`: apertura que no viene de un clic; si el navegador la bloquea, no hace nada.
  */
 export async function openStoragePdfInNewTab(
   href: string | null | undefined,
   organizationId: string | null | undefined,
-  options?: { maxRetries?: number }
+  options?: { automatic?: boolean }
 ): Promise<void> {
   if (!href) return;
-  const url = await resolveStorageDisplayUrl(
-    href,
-    {
-      getSignedUrl: async (u) => {
-        const data = await apiClient.post<{ signedUrl: string }>(
-          "/storage/signed-url",
-          { url: u },
-          getApiOptions(organizationId ?? undefined)
-        );
-        return data.signedUrl;
-      },
-    },
-    options
-  );
-  window.open(url, "_blank", "noopener,noreferrer");
+  const tab = openPendingTab();
+  if (tab.blocked && options?.automatic) return;
+  try {
+    tab.show(isStoredFileUrl(href) ? await getSignedFileUrl(href, organizationId) : href);
+  } catch (err) {
+    tab.close();
+    console.error("[storagePdfUrl]", err);
+    if (!(err instanceof SessionExpiredError)) {
+      window.alert(err instanceof Error ? err.message : "No se pudo abrir el archivo");
+    }
+  }
 }

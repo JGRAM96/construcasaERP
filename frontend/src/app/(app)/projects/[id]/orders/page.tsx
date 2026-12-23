@@ -1102,6 +1102,7 @@ export default function ProjectOrdersPage() {
         return (
           <PurchaseModal
             orderId={purchaseModalOrderId}
+            organizationId={organizationId}
             initialAmount={amount != null ? Number(amount) : undefined}
             initialInvoiceUrl={invoiceUrl ?? undefined}
             suppliers={suppliers}

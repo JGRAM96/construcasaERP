@@ -2,10 +2,13 @@
  * Aplicación Express sin escuchar puerto (tests, scripts).
  */
 
+import "express-async-errors"; // un error en un controlador async responde 500 en vez de tumbar el proceso
 import cors from "cors";
 import express from "express";
 import { buildCorsOptions } from "./core/http/corsOptions";
+import { requireSameOrigin } from "./core/http/csrf";
 import { apiErrorHandler } from "./core/http/errorMiddleware";
+import { authRouter } from "./core/auth/auth.routes";
 import { contractRoutes } from "./modules/contracts/routes/contract.routes";
 import { legalRoutes } from "./modules/legal/routes/legal.routes";
 import { quickContractRoutes } from "./modules/quick-contract/routes/quickContract.routes";
@@ -40,6 +43,7 @@ import {
 import { suppliersRouter } from "./modules/suppliers/suppliers.routes";
 import { supplierPaymentsRouter } from "./modules/suppliers/supplierPayments.routes";
 import { storageRouter } from "./modules/storage/storage.routes";
+import { filesRouter } from "./modules/storage/files.routes";
 import { exportRoutes } from "./modules/export/export.routes";
 import { feedbackRoutes } from "./modules/feedback/feedback.routes";
 import { PAYROLL_ENABLED } from "./core/config/internalMode";
@@ -75,13 +79,16 @@ export function createApp(): express.Application {
   app.use(cors(corsOptions));
   app.options("*", cors(corsOptions));
 
+  app.use(requireSameOrigin());
+
+  // Solo JSON: un formulario de otra página no puede producir un cuerpo válido.
   app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ limit: "10mb", extended: true }));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "construcasa-erp" });
   });
 
+  app.use("/auth", authRouter);
   app.use("/contracts", contractRoutes);
   app.use("/legal", legalRoutes);
   app.use("/quick-contract", quickContractRoutes);
@@ -108,6 +115,7 @@ export function createApp(): express.Application {
   app.use("/suppliers", suppliersRouter);
   app.use("/supplier-payments", supplierPaymentsRouter);
   app.use("/storage", storageRouter);
+  app.use("/files", filesRouter);
   app.use("/export", exportRoutes);
   app.use("/admin", authenticateUser, requirePlatformAdmin, adminRoutes);
   app.use("/feedback", feedbackRoutes);

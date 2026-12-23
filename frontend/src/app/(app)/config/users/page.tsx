@@ -53,7 +53,7 @@ const ROLE_HINTS: Record<string, string> = {
 };
 
 /** Roles asignables (alineado con backend) */
-const ASSIGNABLE_ROLES = ["admin", "residente", "compras", "member"] as const;
+const ASSIGNABLE_ROLES = ["admin", "residente", "compras"] as const;
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -87,7 +87,7 @@ export default function OrgUsersPage() {
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] =
-    useState<(typeof ASSIGNABLE_ROLES)[number]>("member");
+    useState<(typeof ASSIGNABLE_ROLES)[number]>("residente");
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
 
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
@@ -193,7 +193,7 @@ export default function OrgUsersPage() {
         getApiOptions(organizationId)
       );
       setInviteEmail("");
-      setInviteRole("member");
+      setInviteRole("residente");
       setInviteModalOpen(false);
       await fetchUsers();
       showSuccess("Invitación creada. El usuario la verá al iniciar sesión.");

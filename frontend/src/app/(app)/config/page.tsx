@@ -10,7 +10,6 @@ import { CardContainer } from "@/components/ui/CardContainer";
 import { isAccountAdminRole, usePermissions } from "@/hooks/useUserRole";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { FormField } from "@/components/ui/FormField";
-import { INTERNAL_MODE } from "@/lib/internalMode";
 
 interface Organization {
   id: string;
@@ -190,19 +189,6 @@ export default function ConfigPage() {
 
       {organizations.length > 0 ? (
         <>
-        {!INTERNAL_MODE && isOwner && p.organization.canEdit && (
-          <CardContainer>
-            <AppLink
-              href="/config/billing"
-              className="inline-flex items-center gap-2 text-tuvia-primary hover:underline font-medium"
-            >
-              Plan y facturación →
-            </AppLink>
-            <p className="text-sm text-tuvia-dark/60 mt-1">
-              Consulta tu plan, período de prueba y actualiza a Pro o Enterprise con Stripe.
-            </p>
-          </CardContainer>
-        )}
         {p.organization.canEdit && (
           <CardContainer>
             <AppLink

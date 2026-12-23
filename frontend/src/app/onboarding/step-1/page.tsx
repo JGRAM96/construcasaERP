@@ -2,41 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabaseClient";
+import { accessFetch } from "@/lib/accessFetch";
 import { apiClient } from "@/lib/apiClient";
 import { getApiOptions } from "@/lib/apiOptions";
-import {
-  clearDemoContext,
-  readDemoContextForActivation,
-  resolvePostDemoOnboardingPath,
-} from "@/lib/tuviaDemoContext";
-import { INTERNAL_MODE } from "@/lib/internalMode";
-
 type MeOrg = {
   id: string;
   name: string;
   onboardingCompleted?: boolean;
 };
-
-async function redirectFromDemoContextIfPresent(
-  organizationId: string,
-  router: ReturnType<typeof useRouter>
-): Promise<boolean> {
-  const demoCtx = readDemoContextForActivation();
-  if (!demoCtx) return false;
-  try {
-    const projectsRes = await apiClient.get<{
-      projects: Array<{ id: string }>;
-    }>("/projects", getApiOptions(organizationId));
-    const firstId = projectsRes.projects?.[0]?.id ?? null;
-    const dest = resolvePostDemoOnboardingPath(demoCtx.screen, firstId);
-    clearDemoContext();
-    router.replace(dest);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export default function OnboardingStep1Page() {
   const router = useRouter();
@@ -64,13 +37,7 @@ export default function OnboardingStep1Page() {
         }
         setOrgId(first.id);
         if (first.onboardingCompleted) {
-          const redirected = await redirectFromDemoContextIfPresent(
-            first.id,
-            router
-          );
-          if (!redirected) {
-            router.replace(INTERNAL_MODE ? "/dashboard" : "/onboarding/choose-plan");
-          }
+          router.replace("/dashboard");
           setLoading(false);
           return;
         }
@@ -114,11 +81,10 @@ export default function OnboardingStep1Page() {
         setOrgId(created.id);
       }
 
-      const res = await fetch(
+      const res = await accessFetch(
         `/api/organizations/${encodeURIComponent(activeOrgId)}/complete-onboarding`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: trimmed }),
         }
@@ -135,16 +101,8 @@ export default function OnboardingStep1Page() {
         );
         return;
       }
-      await createClient().auth.refreshSession();
+      router.push("/dashboard");
       router.refresh();
-
-      const redirected = await redirectFromDemoContextIfPresent(
-        activeOrgId,
-        router
-      );
-      if (!redirected) {
-        router.push(INTERNAL_MODE ? "/dashboard" : "/onboarding/choose-plan");
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar");
     } finally {

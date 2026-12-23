@@ -188,7 +188,9 @@ export default function ContractsPage() {
       setEditContract(null);
       setEditFields({});
       if (data.contract?.pdfPath) {
-        await openStoragePdfInNewTab(data.contract.pdfPath, organizationId);
+        await openStoragePdfInNewTab(data.contract.pdfPath, organizationId, {
+          automatic: true,
+        });
       }
     },
   });

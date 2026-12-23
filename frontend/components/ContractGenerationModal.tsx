@@ -48,7 +48,7 @@ export type WorkerForContract = {
 export type ContractSavedPayload = {
   blob: Blob;
   filename: string;
-  /** URL pública en Supabase tras guardar; null si el servidor no la envió o es respuesta ZIP */
+  /** URL guardada del archivo; null si el servidor no la envió o es respuesta ZIP */
   pdfPath: string | null;
   /** true cuando el cuerpo es un ZIP (varios contratos); no usar visor PDF */
   isZipResponse: boolean;

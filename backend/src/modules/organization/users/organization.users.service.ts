@@ -6,6 +6,7 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../../../core/db/prisma';
 import { sendInvitationEmail } from '../../../core/email/email.service';
+import { normalizeEmail } from '../../../core/auth/email';
 import { logAppError } from '../../../core/logging/logger';
 
 /** Roles que se pueden asignar por invitación o edición (no `owner`). */
@@ -129,8 +130,25 @@ export async function removeUserFromOrganization(
 
   const membership = await prisma.organizationUser.findFirst({
     where: { organizationId, userId },
+    include: { user: { select: { email: true } } },
   });
   if (!membership) return false;
+
+  // Una invitación pendiente lo volvería a dar de alta al entrar.
+  const invitations = await prisma.organizationInvitation.findMany({
+    where: { organizationId },
+    select: { id: true, email: true },
+  });
+  const email = normalizeEmail(membership.user.email);
+  const staleIds = invitations
+    .filter((i) => normalizeEmail(i.email) === email)
+    .map((i) => i.id);
+  if (staleIds.length > 0) {
+    await prisma.organizationInvitation.deleteMany({
+      where: { id: { in: staleIds }, organizationId },
+    });
+  }
+
   const del = await prisma.organizationUser.deleteMany({
     where: { id: membership.id, organizationId },
   });
@@ -151,9 +169,9 @@ export async function createInvitation(
   email: string,
   role: string
 ): Promise<InvitationRecord | { error: string }> {
-  const trimmedEmail = email?.trim().toLowerCase();
+  const trimmedEmail = normalizeEmail(email);
   if (!trimmedEmail) {
-    return { error: 'Email es requerido' };
+    return { error: 'El correo no es válido' };
   }
   const roleNorm = role?.toLowerCase().trim() || 'member';
   if (!isAssignableRole(roleNorm)) {
@@ -162,13 +180,11 @@ export async function createInvitation(
     };
   }
 
-  const existing = await prisma.organizationUser.findFirst({
-    where: {
-      organizationId,
-      user: { email: trimmedEmail },
-    },
+  const members = await prisma.organizationUser.findMany({
+    where: { organizationId },
+    select: { user: { select: { email: true } } },
   });
-  if (existing) {
+  if (members.some((m) => normalizeEmail(m.user.email) === trimmedEmail)) {
     return { error: 'El usuario ya es miembro de la organización' };
   }
 

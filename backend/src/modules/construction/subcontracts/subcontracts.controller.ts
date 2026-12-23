@@ -259,7 +259,7 @@ export async function deleteSubcontractHandler(
 
 /**
  * POST /subcontracts/:id/payments/:paymentId/receipt
- * Genera PDF de recibo, sube a Supabase y actualiza el pago.
+ * Genera PDF de recibo, lo guarda en disco y actualiza el pago.
  */
 export async function generateSubcontractReceiptHandler(
   req: Request,

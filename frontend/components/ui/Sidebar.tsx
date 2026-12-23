@@ -4,8 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppLink } from "@/components/ui/AppLink";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabaseClient";
-import { ORG_GATE_COOKIE_NAME } from "@/lib/orgGate";
+import { logout } from "@/lib/session";
 import {
   LayoutDashboard,
   FileText,
@@ -127,7 +126,6 @@ type SidebarProps = {
 };
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
-  const pathnameRaw = usePathname();
   const pathname = useNormalizedAppPath();
   const to = usePrefixedHref();
   const { permissions: p, organizationId } = usePermissions();
@@ -161,27 +159,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
   const logoHref = to(getDashboardHref(navPerms));
 
-  async function handleLogout() {
-    if (pathnameRaw.startsWith("/demo")) {
-      window.location.href = "/";
-      return;
-    }
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    } catch {
-      // Redirección dura igual para no dejar sesión colgada en UI
-    } finally {
-      await clearPersistedQueryClient(queryClient);
-      document.cookie = `${ORG_GATE_COOKIE_NAME}=; Max-Age=0; path=/`;
-      window.location.href = "/login";
-    }
-  }
-
   const onLogoutClick = async () => {
     if (logoutLoading) return;
     setLogoutLoading(true);
-    await handleLogout();
+    await clearPersistedQueryClient(queryClient);
+    logout();
   };
 
   return (

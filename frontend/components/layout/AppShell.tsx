@@ -3,26 +3,18 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
 import { Sidebar } from "@/components/ui/Sidebar";
 import { Topbar } from "@/components/ui/Topbar";
-import { OfflineSyncIndicator } from "@/components/OfflineSyncIndicator";
-import { PlanUpgradeModalHost } from "@/components/plan/PlanUpgradeModalHost";
+import { AccessStatusScreen } from "@/components/AccessStatusScreen";
 import { PlanFeatureLockedToastHost } from "@/components/plan/PlanFeatureLockedToastHost";
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
-import { SubscriptionReadOnlyBanner } from "@/components/subscription/SubscriptionReadOnlyBanner";
 import { WelcomeSeedNoticeBanner } from "@/components/subscription/WelcomeSeedNoticeBanner";
-import { TrialBanner } from "@/src/components/subscription/TrialBanner";
-import { AutomationBanners } from "@/src/components/subscription/AutomationBanners";
 import { ReportProblemFab } from "@/components/feedback/ReportProblemFab";
-import { DemoRouteConversionCopy } from "@/components/demo/demoConversionCopy";
-import { DemoSelfServiceDisclaimer } from "@/components/demo/DemoSelfServiceDisclaimer";
 import { AppAuthProvider, usePermissions } from "@/hooks/useUserRole";
 import { AppToastProvider } from "@/components/ui/AppToastProvider";
 import { AppQueryProvider } from "@/components/providers/AppQueryProvider";
 import { clearPersistedQueryClient } from "@/lib/rqPersistence";
 import { useNormalizedAppPath } from "@/hooks/usePrefixedHref";
-import { INTERNAL_MODE } from "@/lib/internalMode";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -105,18 +97,15 @@ export function AppShellProviders({
 }
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
-  const pathnameRaw = usePathname();
   const appPath = useNormalizedAppPath();
-  const router = useRouter();
   const {
     user,
+    accessStatus,
     sessionLoading,
     permissionsGateLoading,
     organizationId,
     organizations,
-    canSeeSubscriptionBillingUi,
   } = usePermissions();
-  const isDemoRoute = pathnameRaw.startsWith("/demo");
   const title = getPageTitle(appPath);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authPermissionsSettled, setAuthPermissionsSettled] = useState(false);
@@ -152,15 +141,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     permissionsGateLoading &&
     !forceHidePermissionsGateOverlay;
 
-  useEffect(() => {
-    if (isDemoRoute) return;
-    if (sessionLoading) return;
-    if (!user) {
-      router.replace("/login");
-    }
-  }, [isDemoRoute, user, sessionLoading, router]);
-
-  if (!isDemoRoute && sessionLoading) {
+  if (sessionLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-tuvia-light">
         <p className="text-tuvia-dark/60">Cargando…</p>
@@ -168,20 +149,15 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!isDemoRoute && !user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-tuvia-light">
-        <p className="text-tuvia-dark/60">Redirigiendo…</p>
-      </div>
-    );
+  if (!user) {
+    return <AccessStatusScreen status={accessStatus ?? "unavailable"} />;
   }
 
   const activeOrg =
     organizationId != null
       ? (organizations.find((o) => o.id === organizationId) ?? null)
       : null;
-  const showWelcomeSeedNotice =
-    !isDemoRoute && Boolean(activeOrg?.hasDemoSeedContent);
+  const showWelcomeSeedNotice = Boolean(activeOrg?.hasDemoSeedContent);
 
   return (
     <div className="min-h-screen flex bg-tuvia-light relative">
@@ -190,27 +166,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <Topbar title={title} onMenuClick={() => setSidebarOpen(true)} />
         {showWelcomeSeedNotice ? <WelcomeSeedNoticeBanner /> : null}
-        {!INTERNAL_MODE ? (
-          <>
-            <TrialBanner
-              trialEndsAt={activeOrg?.trialEndsAt ?? null}
-              subscriptionStatus={activeOrg?.subscriptionStatus ?? null}
-              canSeeSubscriptionBillingUi={canSeeSubscriptionBillingUi}
-            />
-            <AutomationBanners />
-            <SubscriptionReadOnlyBanner />
-          </>
-        ) : null}
         <main className="flex-1 overflow-auto p-4 sm:p-6">
-          {!isDemoRoute ? <OnboardingChecklist /> : null}
-          {isDemoRoute ? <DemoSelfServiceDisclaimer /> : null}
-          {isDemoRoute ? <DemoRouteConversionCopy /> : null}
+          <OnboardingChecklist />
           {children}
         </main>
-        {!INTERNAL_MODE ? <PlanUpgradeModalHost /> : null}
         <PlanFeatureLockedToastHost />
-        {!isDemoRoute ? <ReportProblemFab /> : null}
-        <OfflineSyncIndicator />
+        <ReportProblemFab />
       </div>
       {showPermissionsGateOverlay && (
         <div

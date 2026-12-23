@@ -1,47 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabaseClient";
+import type { AccessStatus } from "@/lib/accessMessages";
+import { getSessionUser, SessionError, type SessionUser } from "@/lib/session";
 
 export function useUser() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessStatus, setAccessStatus] = useState<AccessStatus | null>(null);
 
   useEffect(() => {
-    const supabase = createClient();
-
-    async function fetchUser() {
-      try {
-        const {
-          data: { user: currentUser },
-        } = await supabase.auth.getUser();
-        setUser(currentUser);
-      } catch {
+    let cancelled = false;
+    getSessionUser()
+      .then((u) => {
+        if (!cancelled) setUser(u);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
         setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchUser();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      const nextUser = session?.user ?? null;
-      setUser((prev) => {
-        // TOKEN_REFRESHED al volver a la pestaña: mismo usuario, nueva referencia.
-        // Sin esto, useUserRole vuelve a fetch /organizations/me y el layout muestra "Cargando aplicación…".
-        if (event === "TOKEN_REFRESHED" && prev?.id === nextUser?.id) {
-          return prev;
-        }
-        return nextUser;
+        setAccessStatus(err instanceof SessionError ? err.accessStatus : "unavailable");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  return { user, loading };
+  return { user, loading, accessStatus };
 }

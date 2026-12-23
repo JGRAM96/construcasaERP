@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/ci
+      DIRECT_URL: postgresql://postgres:ci@127.0.0.1:5432/ci
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npx jest --ci
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_API_URL: /backend
+      NEXT_PUBLIC_INTERNAL_MODE: "true"
+      NEXT_PUBLIC_SITE_URL: https://ci.example.test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx next build
+
+  despliegue:
+    runs-on: ubuntu-24.04
+    env:
+      ENV_FILE: /tmp/construcasa-ci/env
+      FILES_DIR: /tmp/construcasa-ci/files
+      STATE_DIR: /tmp/construcasa-ci/estado
+      LOCK_FILE: /tmp/construcasa-ci/candado
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar scripts y Caddyfile
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck restic jq
+          shellcheck -x -P deploy deploy/*.sh
+          docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: .env de prueba
+        run: |
+          mkdir -p /tmp/construcasa-ci/files /tmp/construcasa-ci/estado
+          sudo chown 10001:10001 "$FILES_DIR"
+          umask 077
+          cat > "$ENV_FILE" <<FIN
+          PUBLIC_URL=https://ci.example.test
+          CF_ACCESS_TEAM_DOMAIN=morning-sound-e5a3.cloudflareaccess.com
+          CF_ACCESS_AUD=$(openssl rand -hex 32)
+          INITIAL_ADMIN_EMAIL=admin@example.test
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          FILES_SIGNING_SECRET=$(openssl rand -hex 32)
+          RESTIC_PASSWORD=$(openssl rand -hex 32)
+          RESTIC_REPOSITORY=/tmp/construcasa-ci/repo
+          FILES_DIR=$FILES_DIR
+          FIN
+
+      - name: Construir y arrancar desde base vacía (sin túnel)
+        run: |
+          . deploy/lib.sh
+          dc up -d --build db api web proxy
+          espera_sano api 300
+
+      - name: Catálogos cargados y reinicio idempotente
+        run: |
+          . deploy/lib.sh
+          contar() { db_sql -d construcasa -c "SELECT (SELECT count(*) FROM _prisma_migrations), (SELECT count(*) FROM clauses), (SELECT count(*) FROM material_catalog)"; }
+          # La siembra corre antes de que la API escuche; si falló, aquí sale 0.
+          antes=$(contar); echo "antes: $antes"
+          [[ "$antes" != *"|0"* ]]
+          dc restart api
+          sleep 5
+          espera_sano api 300
+          despues=$(contar); echo "después: $despues"
+          [ "$antes" = "$despues" ]
+
+      - name: Pruebas HTTP a través del proxy
+        run: |
+          . deploy/lib.sh
+          ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "construcasa_app").IPAddress}}' "$(dc ps -q proxy)")
+          codigo() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$@" || true; }
+          espera() { # espera CODIGO descripción argumentos_curl...
+            local quiero=$1 que=$2; shift 2
+            local c; c=$(codigo "$@")
+            echo "$que -> $c"
+            [ "$c" = "$quiero" ]
+          }
+          for _ in $(seq 30); do [ "$(codigo "http://$ip/backend/health")" = 200 ] && break; sleep 2; done
+          espera 200 "health" "http://$ip/backend/health"
+          espera 401 "sin identidad" "http://$ip/backend/auth/me"
+          espera 401 "token inventado" -H 'Cf-Access-Jwt-Assertion: aaa.bbb.ccc' "http://$ip/backend/auth/me"
+          espera 401 "correo falsificado" -H 'Cf-Access-Authenticated-User-Email: admin@example.test' "http://$ip/backend/auth/me"
+          espera 404 "panel interno" "http://$ip/backend/admin/metrics"
+          web=$(codigo "http://$ip/")
+          echo "web -> $web"
+          [ "$web" -ge 200 ] && [ "$web" -lt 500 ]
+
+      - name: Respaldo, prueba de restauración y restauración (repositorio local)
+        run: |
+          . deploy/lib.sh
+          # Escribe como el usuario sin privilegios de la API: valida permisos de la carpeta.
+          dc exec -T api sh -c 'mkdir -p /data/files/contracts && echo prueba > /data/files/contracts/prueba.pdf'
+          con_root() { sudo env ENV_FILE="$ENV_FILE" FILES_DIR="$FILES_DIR" STATE_DIR="$STATE_DIR" LOCK_FILE="$LOCK_FILE" "$@"; }
+          con_root bash -c '. deploy/lib.sh && preparar_restic && restic init'
+          con_root bash deploy/respaldo.sh
+          con_root bash deploy/probar-restauracion.sh
+          echo RESTAURAR | con_root bash deploy/restore.sh
+          dc exec -T api cat /data/files/contracts/prueba.pdf
+
+      - name: Registros si algo falló
+        if: failure()
+        run: |
+          . deploy/lib.sh
+          dc ps -a
+          dc logs --tail=200 db api web proxy

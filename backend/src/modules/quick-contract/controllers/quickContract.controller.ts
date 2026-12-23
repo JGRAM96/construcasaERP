@@ -8,7 +8,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../../core/db/prisma';
 import { quickContractService } from '../services/quickContract.service';
 import { pdfService } from '../../pdf/services/pdf.service';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
 import { devVerbose, logAppError } from '../../../core/logging/logger';
 
 function getReadableErrorMessage(error: unknown): string {
@@ -153,22 +153,16 @@ export async function generateQuickContract(
     const pdfBuffer = await pdfService.generateFromHtml(contractText);
 
     const storagePath = `${organizationId}/${contractId}.pdf`;
-    const { error: uploadError } = await supabase.storage
-      .from('contracts')
-      .upload(storagePath, pdfBuffer, {
-        contentType: 'application/pdf',
-        upsert: true,
-      });
+    const { error: uploadError } = await saveFile('contracts', storagePath, pdfBuffer, {
+      upsert: true,
+    });
 
     if (uploadError) {
       logAppError('QuickContract.storageUpload', new Error(uploadError.message));
       throw new Error(`Error al subir PDF: ${uploadError.message}`);
     }
 
-    const { data: urlData } = supabase.storage
-      .from('contracts')
-      .getPublicUrl(storagePath);
-    const storageUrl = urlData.publicUrl;
+    const storageUrl = buildStoredUrl('contracts', storagePath);
 
     await prisma.user.upsert({
       where: { id: userId },

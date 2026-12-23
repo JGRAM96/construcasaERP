@@ -10,7 +10,8 @@ import {
   markEstimationPaid,
   CreateEstimationInput,
 } from './estimations.service';
-import { supabase } from '../../../core/supabase/client';
+import { saveFile, buildStoredUrl } from '../../../core/storage/localStorage.service';
+import { detectUploadKind } from '../../../core/storage/fileTypes';
 
 function getReadableErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -60,7 +61,7 @@ export async function listEstimationsHandler(
 /**
  * POST /projects/:projectId/estimations
  * Accepts JSON: { amount, estimationDate, pdfBase64? }
- * If pdfBase64 provided, uploads to Supabase and sets pdfUrl.
+ * If pdfBase64 provided, saves it to local storage and sets pdfUrl.
  */
 export async function createEstimationHandler(
   req: Request,
@@ -113,14 +114,18 @@ export async function createEstimationHandler(
         });
         return;
         }
+      if (detectUploadKind(buffer) !== 'pdf') {
+        res.status(400).json({
+          error: 'Validation error',
+          message: 'El archivo debe ser un PDF',
+        });
+        return;
+      }
       const ext = 'pdf';
       const fileName = `${organizationId}/estimations/${projectId}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from('contracts')
-        .upload(fileName, buffer, {
-          contentType: 'application/pdf',
-          upsert: false,
-        });
+      const { error: uploadError } = await saveFile('contracts', fileName, buffer, {
+        upsert: false,
+      });
 
       if (uploadError) {
         console.error('[EstimationsController] Storage upload failed:', uploadError);
@@ -131,10 +136,7 @@ export async function createEstimationHandler(
         return;
       }
 
-      const { data: urlData } = supabase.storage
-        .from('contracts')
-        .getPublicUrl(fileName);
-      pdfUrl = urlData.publicUrl;
+      pdfUrl = buildStoredUrl('contracts', fileName);
     }
 
     const input: CreateEstimationInput & { pdfUrl?: string } = {
